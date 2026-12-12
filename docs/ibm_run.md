@@ -1,0 +1,149 @@
+# IBM hardware run: two-copy learner with a stored copy
+
+This is the hardware experiment recommended by study 3 (`docs/hardware_noise_results.md`). It runs the two-copy Bell
+learner on an IBM Heron chip at n = 4, with copy B stored for 0 to 300 us. It measures where the learner stops beating
+the best single-copy learner (noiseless Clifford shadows). Everything up to submission is ready and checked end to end
+on a local noisy simulation. **Nothing has been submitted to IBM.**
+
+## What the run does
+
+- **Task.** Same as in the rest of the repo: `rho = (I + a P)/2^n`, `a = ±0.95`, unknown random Pauli `P`. The learner
+  sees two candidate Paulis and has to say which one is `P`. n = 4, 300 tasks.
+- **One shot = one Bell snapshot = two copies.** Copy B gets a random product state of the `rho` ensemble (one `U(θ, φ)`
+  per qubit), then waits `t_mem`. Copy A gets its own random product state right before the measurement. Then every pair
+  gets CX, H and is read out. Compiled on Heron this is 28 SX, 4 CZ and 8 measurements. That matches the gate count
+  study 3's model charges.
+- **Why parameters.** Every shot needs a new random product state. So each storage time is one circuit with 16
+  parameters, and the Sampler PUB binds 300 tasks x 64 snapshots = 19,200 rows with `shots = 1`. IBM does not accept
+  the delay itself as a parameter, so there is one PUB per storage time. All 13 PUBs go in **one job**.
+- **Storage times.** 0, 25, ..., 300 us (13 values). This is wider than the 0 to 200 us that study 3 suggested (see
+  below).
+- **Qubits.** The script reads the backend's calibration at submission time. It ranks every coupler by its predicted
+  information rate at 100 us of storage and picks the best 4 as a matching. Inside each coupler, the qubit with the
+  longer T2 stores copy B. Ranking at 100 us rather than at 0 us favours long T2, because storage time is what limits
+  this run.
+- **Learner (the ML step).** A logistic decoder (`qmem.learner`) is trained **only on simulated data** from the model,
+  with the same calibration and storage time. It is then applied to the hardware bits. This is the same set-up as the
+  paper, where the network is trained on simulation and used on hardware data. The untrained "larger mean" estimator is
+  reported next to it.
+- **No error suppression.** Dynamical decoupling and twirling are off, as in the model. `--dd` turns on XpXm
+  decoupling for a second, optional job (see "Risks").
+
+## Predictions
+
+These come from the exact pair-channel model of study 3, with per-qubit calibration of the 4 chosen couplers. They use
+the calibration snapshots in qiskit-ibm-runtime 0.52.1 (Boston/Pittsburgh/Kingston April 2026, Fez Feb 2025).
+"Crossing" is the storage time at which the two-copy learner needs as many copies as noiseless Clifford shadows
+(26 copies for 70%, 69 for 90%, at n = 4).
+
+![predicted copies vs storage time](../results/ibm_run/predictions/predicted_copies_vs_tmem.png)
+
+| chip | rate at 0 us | rate at 150 us | crossing, 70% | crossing, 90% |
+|---|---|---|---|---|
+| ibm_pittsburgh (Heron r3) | -0.03 | -0.67 | 257 us | 167 us |
+| ibm_boston (Heron r3) | -0.03 | -0.72 | 235 us | 155 us |
+| ibm_kingston (Heron r2) | -0.07 | -0.86 | 193 us | 127 us |
+| ibm_fez (Heron r2) | -0.06 | -1.50 | 110 us | 71 us |
+
+The crossings are later than study 3's ~150 us. That number used median qubits and the asymptotic rate `r = -1`. Here
+we pick qubits with long T2, and n = 4 has its own constant factors. At n = 4 the 70% crossing falls where the per-qubit
+rate is about -1 to -1.1. 128 copies per task are enough to locate the 70% crossing on every Heron chip and
+the 90% crossing on all of them. Full tables are in `results/ibm_run/predictions/<chip>/summary.md`. Those folders use
+256 snapshots only to draw complete curves; their QPU estimate does not apply to the planned run.
+
+## Dry run (local noisy simulation of ibm_boston)
+
+`python experiments/ibm_submit.py --fake FakeBoston --run-local` runs the exact PUBs the real job would get on
+qiskit-aer. It uses a noise model built by Aer from the same calibration snapshot: gate errors, thermal relaxation
+during gates and delays, and readout errors. That noise model is built independently of ours. Then
+`ibm_analyze.py` processes the bits as it would process hardware data. It took 36 min on 4 cores. The results are in
+`results/ibm_run/dry_run_fake_boston/`.
+
+![dry run copies vs storage time](../results/ibm_run/dry_run_fake_boston/copies_vs_tmem.png)
+
+- The measured signal (mean Bell estimate of `tr(P rho)^2`) matches the prediction at every storage time, within
+  about 1 standard error (for example 0.865 ± 0.004 vs 0.863 at 0 us, 0.352 ± 0.010 vs 0.348 at 150 us). The decoy
+  stays at 0. So the bit order, the parameter binding, the delays and the bit-to-estimate mapping are right.
+- Crossing with Clifford shadows: **70% at 231 us measured vs 237 us predicted, 90% at 150 us vs 153 us.**
+- The decoder trained on simulation works on the simulated "hardware" bits as well as the mean estimator does.
+
+This checks the pipeline and the model against Aer. It does not check the physics of a real chip, because Aer uses
+the same kind of Markovian noise.
+
+## QPU time
+
+IBM's estimate is about 2 s per job plus `(rep_delay + circuit duration)` per execution (shots x bindings).
+`rep_delay` is 250 us by default.
+
+| run | executions | estimate |
+|---|---|---|
+| planned (300 tasks x 64 snapshots x 13 storage times) | 249,600 | **1.7 min** |
+| same with `--dd` (second job) | 249,600 | about 1.7 min |
+
+The Open Plan gives 10 min per rolling 28 days. So the main run, a DD run and one repeat fit in one window. The
+script refuses to submit above `--max-minutes` (default 8). The real usage is saved by `ibm_fetch.py`.
+
+## How to submit (with your own IBM account)
+
+1. Create an IBM Quantum Platform account at quantum.cloud.ibm.com. Create an Open Plan instance (us-east) and copy
+   its CRN, then create an API key.
+2. Install and save the account once:
+
+   ```
+   pip install -e ".[hardware]"
+   python -c "from qiskit_ibm_runtime import QiskitRuntimeService as S; S.save_account(channel='ibm_quantum_platform', token='YOUR_API_KEY', instance='YOUR_CRN', set_as_default=True)"
+   ```
+
+   (Or set `QISKIT_IBM_TOKEN` and `QISKIT_IBM_INSTANCE` instead of saving.)
+3. Check the cost and the chosen qubits. This submits **nothing**:
+
+   ```
+   python experiments/ibm_submit.py --backend auto
+   ```
+
+   `auto` tries every QPU your plan can use and picks the best predicted one. You can also name one, for example
+   `--backend ibm_kingston`. This writes a run folder `runs/<backend>_<time>/` with the tasks, the calibration of the
+   chosen qubits and the predictions for that day.
+4. Submit:
+
+   ```
+   python experiments/ibm_submit.py --backend <name> --submit
+   ```
+
+   This sends one job in job mode (no session needed) and saves the job id in the run folder. Optionally, run a second
+   job with `--dd`. If IBM rejects the payload as too large, add `--job-per-tmem` to send 13 small jobs (about 2 s more
+   each).
+5. When the job is done (queue time varies from minutes to hours):
+
+   ```
+   python experiments/ibm_fetch.py runs/<run folder>
+   python experiments/ibm_analyze.py runs/<run folder>
+   ```
+
+   This gives `summary.md`, `signal.png`, `copies_vs_tmem.png` and `accuracy_curves.png`: measured vs predicted, with
+   bootstrap error bars.
+
+## Risks and what to look at first
+
+- **Calibration drift.** The prediction uses that day's calibration (it is saved with the run). If the signal at 0 us
+  is off, look at readout first. It is most of the error budget at 0 us.
+- **T2 echo vs free decay.** IBM reports a Hahn-echo T2. A qubit idling without decoupling decays with the free
+  (Ramsey) T2*, which is often shorter, and also sees TLS and crosstalk noise. So the real signal may fall faster than
+  predicted at long storage times, mainly for X/Y-type Paulis. The `--dd` job checks this directly. If DD moves the
+  crossing out a lot, that is a result in itself: the cheapest memory protection beats the trained encoders here.
+- **Which chips the Open Plan offers** changes over time. `--backend auto` handles this. On Heron r2 (Kingston), the
+  crossing is predicted near 190 us, still inside the sweep.
+- **Crosstalk and leakage** are not in the model. The 4 pairs run in parallel, and any extra loss shows up as a lower
+  signal at 0 us.
+
+## Files
+
+```
+src/qmem/ibm_run.py              qubit choice, circuits, preparations, prediction model, analysis
+experiments/ibm_submit.py        build, cost, dry-run or submit
+experiments/ibm_fetch.py         download results of a submitted job
+experiments/ibm_analyze.py       measured vs predicted curves, copies needed, crossing
+experiments/ibm_predictions_plot.py  the multi-chip prediction figure
+tests/test_ibm_run.py            preparation ensemble = rho, noiseless circuit gives the clean learner, model sanity
+results/ibm_run/                 predictions for 4 chips, dry run on fake Boston
+```

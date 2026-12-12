@@ -124,3 +124,21 @@ python experiments/run_hardware_sweep.py --procs 4
 python experiments/real_chip_pairs.py
 python experiments/analyze_hardware.py
 ```
+
+## IBM hardware run (ready to submit, not yet run)
+
+See `docs/ibm_run.md`. The experiment uses n = 4 on the 4 best couplers of an IBM Heron chip, with the stored copy waiting
+0 to 300 us. It takes 300 tasks x 64 Bell snapshots per storage time, one shot per random preparation, and 13 PUBs in one
+Sampler job. That is about 1.7 min of QPU time, within the free plan's 10 min. The model predicts that the two-copy learner
+stops beating noiseless Clifford shadows at 235 to 257 us (70% target) on Heron r3, and at about 190 us on Heron r2
+(ibm_kingston). A local noisy simulation of the exact job on fake ibm_boston gives 231 us, against 237 us predicted.
+
+![predicted copies vs storage time](results/ibm_run/predictions/predicted_copies_vs_tmem.png)
+
+```
+python experiments/ibm_submit.py --fake FakeBoston --run-local   # dry run, about 35 min on 4 cores
+python experiments/ibm_submit.py --backend auto                  # cost and qubit choice on your account, submits nothing
+python experiments/ibm_submit.py --backend <name> --submit       # the real run
+python experiments/ibm_fetch.py runs/<run folder>
+python experiments/ibm_analyze.py runs/<run folder>
+```
