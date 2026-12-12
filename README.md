@@ -50,6 +50,15 @@ What the simulation shows, and what it does not:
 - The advantage is established here for the noiseless, exactly Bell-measurable case. This matches the paper's simulations and
   theory; it is not a new result. It also says nothing about noisy memory.
 
+## Noisy memory (T1 relaxation of the stored copy)
+
+See `docs/noise_results.md`. Short version: with amplitude damping on the stored copy the advantage survives up to a decay
+probability of about 0.5 (0.52 at n = 10 for 70% accuracy, 0.45 for 90%), which is about 0.7 T1 of storage. Thresholds follow a
+geometric-mean rule on the channel's Pauli-transfer eigenvalues (0.5 for pure T1, 0.37 for T2 = T1, 0.29 if both copies decay). The
+non-unital part of T1 noise does not matter for random Paulis but creates a sign-dependent blind spot for Z-type observables.
+
+![noise threshold vs qubits](results/noise/threshold_vs_n.png)
+
 ## Exactness and validation
 
 All numbers come from samplers that are exact in distribution, not from approximate models:
@@ -63,7 +72,8 @@ stim's random Clifford tableaux (n = 2, 3), and the Pauli-shadow sampler against
 ## Layout
 
 ```
-src/qmem/protocols.py   measurement protocols (add noisy-memory protocols here)
+src/qmem/protocols.py   measurement protocols, including NoisyBellTwoCopy (memory channel on the stored copy)
+src/qmem/noise.py       single-qubit memory channels as Pauli-transfer matrices (amplitude damping, T1/T2, twirl)
 src/qmem/learner.py     features and trainable decoder (swap in other decoders here)
 src/qmem/sweep.py       accuracy curves and copies-needed
 experiments/            run_sweep.py, analyze.py
@@ -78,5 +88,8 @@ docs/                   literature review
 pip install -e ".[test]" pandas
 python experiments/run_sweep.py      # about 40 s on 4 cores
 python experiments/analyze.py
+python experiments/run_noise_sweep.py   # about 45 min on 4 cores
+python experiments/run_ztype.py
+python experiments/analyze_noise.py
 pytest
 ```

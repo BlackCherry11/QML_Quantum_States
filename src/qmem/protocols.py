@@ -133,4 +133,69 @@ class PauliShadow(Protocol):
         return Stats(mP * (2 * kP - nP), nP * mP * mP, mR * (2 * kR - nR), nR * mR * mR, n_snap)
 
 
+def _pauli_product(P, R):
+    """Per-qubit product code S with P R = phase * S, and the number of anticommuting qubit positions."""
+    px, pz = xz_bits(P)
+    rx, rz = xz_bits(R)
+    sx, sz = px ^ rx, pz ^ rz
+    S = np.where(sx & sz, 2, np.where(sx, 1, np.where(sz, 3, 0)))
+    clash = ((P != 0) & (R != 0) & (P != R)).sum(1)
+    return S, clash
+
+
+class NoisyBellTwoCopy(Protocol):
+    """Two-copy learner whose stored copy (or both copies) went through a memory channel before the Bell measurement.
+
+    One snapshot measures every qubit pair of rho_A x rho_B in the Bell basis. The +-1 value
+    v_Q(b) = eigenvalue of Q x Q on outcome b has E[v_Q] = tr(rho_A Q) tr(rho_B Q). The learner only uses
+    v_P and v_R, and their joint law is fixed by E[v_P], E[v_R] and E[v_P v_R] = (-1)^clash E[v_S]
+    with S = P R up to phase. So each snapshot is one of four outcomes with probabilities
+    (1 + x E[v_P] + y E[v_R] + x y E[v_P v_R]) / 4, x, y = +-1, and N snapshots are sampled as one
+    multinomial draw. This is exact in distribution for the statistics the learner sees and costs
+    nothing extra for large N. Checked against an explicit Kraus + Bell-projector simulation in tests.
+
+    noisy = "stored": copy A is the fresh copy, copy B sat in memory (default, the physical setting).
+    noisy = "both":   both copies went through the channel.
+    """
+    copies_per_snapshot = 2
+
+    def __init__(self, channel, noisy="stored", name=None):
+        if noisy not in ("stored", "both"):
+            raise ValueError(noisy)
+        self.channel = channel
+        self.noisy = noisy
+        self.name = name or f"bell_{noisy}_{channel.label}"
+
+    def coefficients(self, Q, a, P):
+        """s_Q = tr(E(rho) Q) for rho = (I + a P)/2^n, vectorised over trials. Q, P: (T, n) codes."""
+        T = self.channel.ptm
+        unital_part = np.prod(T[Q, 0], axis=1)
+        return unital_part + a * np.prod(T[Q, P], axis=1)
+
+    @staticmethod
+    def clean_coefficients(Q, a, P):
+        return (Q == 0).all(1) * 1.0 + a * (Q == P).all(1)
+
+    def moments(self, a, P, R):
+        a = np.broadcast_to(np.asarray(a, float), (P.shape[0],))
+        S, clash = _pauli_product(P, R)
+        first = self.coefficients if self.noisy == "both" else self.clean_coefficients
+        m = [first(Q, a, P) * self.coefficients(Q, a, P) for Q in (P, R, S)]
+        m[2] = m[2] * (-1.0) ** clash
+        return m
+
+    def simulate(self, n, n_snap, a, P, R, rng):
+        mp, mr, mpr = self.moments(a, P, R)
+        probs = []
+        for x, y in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            probs.append(1 + x * mp + y * mr + x * y * mpr)
+        probs = np.clip(np.stack(probs, 1) / 4, 0, None)
+        probs /= probs.sum(1, keepdims=True)
+        c = rng.multinomial(n_snap, probs)
+        s1p = (c[:, 0] + c[:, 1] - c[:, 2] - c[:, 3]).astype(float)
+        s1r = (c[:, 0] - c[:, 1] + c[:, 2] - c[:, 3]).astype(float)
+        one = np.full(P.shape[0], float(n_snap))
+        return Stats(s1p, one, s1r, one.copy(), n_snap)
+
+
 PROTOCOLS = {c.name: c() for c in (BellTwoCopy, CliffordShadow, PauliShadow)}
