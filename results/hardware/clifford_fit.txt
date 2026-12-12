@@ -1,0 +1,1 @@
+noiseless Clifford shadows: copies ~ c 2^n with c70 = 1.591, c90 = 4.065 (fit to n = 6..12, learned decoder)

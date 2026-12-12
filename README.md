@@ -103,3 +103,24 @@ At gamma = 0.5 and n = 10 that is 51 copies instead of 931 for 70% accuracy. Enc
 give no useful gain. A per-qubit rate computed from the encoder alone predicts the learning threshold to within 0.02.
 
 ![rate vs gamma](results/encoder/rate_vs_gamma.png)
+
+## IBM gate, readout and idle errors
+
+See `docs/hardware_noise_results.md`. Short version: with median IBM calibrations (Heron r2/r3, Eagle r3), compiled native
+gates and readout errors, each qubit pair costs a small fixed fraction of the signal (per-qubit rate r = -0.03 on Heron r3,
+-0.13 on Eagle), so the two-copy advantage keeps growing with n. Using each chip's best couplers it holds up to n = 48 in the
+model (no crosstalk, leakage or drift). Errors could grow 26x (Heron r3) or 7x (Eagle) before it stops growing; readout dominates
+the budget. Storage time limits a memory experiment (about 140 us on Heron r3). The compiled one-hot encoder (12 two-qubit gates
+each way) helps only after about 35 to 50 us of storage and little overall, because real T2 dephasing is not protected. Readout
+mitigation does not change the copies needed. Checked against qiskit-aer density-matrix simulation.
+
+![copies vs n](results/hardware/copies_vs_n_devices.png)
+
+```
+pip install qiskit qiskit-aer qiskit-ibm-runtime pandas
+python experiments/extract_calibrations.py
+python experiments/hardware_rates.py
+python experiments/run_hardware_sweep.py --procs 4
+python experiments/real_chip_pairs.py
+python experiments/analyze_hardware.py
+```

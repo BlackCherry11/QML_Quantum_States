@@ -1,0 +1,6 @@
+device,gate,rate_today,lam_star,e2_at_threshold,readout_at_threshold,t_mem_star_us_none,t_mem_star_us_one_hot,encoder_breakeven_t_mem_us,rate_one_hot_t0
+ibm_boston,cz,-0.0332,27.2,0.0346,0.12,147.5,188.4,33.14,-0.0889
+ibm_pittsburgh,cz,-0.0347,26.3,0.0405,0.112,138.6,161,49.39,-0.1027
+ibm_kingston,cz,-0.0708,12.6,0.0228,0.128,74.01,61.07,never,-0.1592
+ibm_fez,cz,-0.0622,14.7,0.0561,0.113,43.88,35.21,1941,-0.2164
+ibm_brisbane,ecr,-0.1251,7.24,0.0556,0.122,68.74,39.22,never,-0.4753

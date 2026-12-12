@@ -8,6 +8,7 @@ dependencies = ["numpy", "scipy", "scikit-learn", "matplotlib"]
 [project.optional-dependencies]
 test = ["pytest", "stim"]
 encoder = ["jax", "pandas"]
+hardware = ["qiskit", "qiskit-aer", "qiskit-ibm-runtime", "pandas"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
