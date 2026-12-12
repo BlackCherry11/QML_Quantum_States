@@ -1,0 +1,82 @@
+# QML_Quantum_States
+
+Simulating the quantum-memory learning advantage of Huang, Broughton et al., "Quantum advantage in
+learning from experiments", Science 376, 1182 (2022) (arXiv:2112.00778), as a base for later
+noise, limited-memory and hardware studies. See `docs/literature_review.md` for background and next steps.
+
+## Task
+
+The state is `rho = (I + a P) / 2^n` with `|a| = 0.95` and an unknown random non-identity n-qubit Pauli `P`.
+A learner receives copies of the state, is shown two Paulis (one is `P`, the other a random decoy) and has to say
+which one is the true `P`. Guessing gives 50%. We report the number of copies needed to reach 70% (the paper's
+level) and 90% accuracy, for n = 2 to 10.
+
+| Learner | Memory | Measurement |
+|---|---|---|
+| `bell_two_copy` | two copies stored | Bell-basis measurement on each qubit pair |
+| `clifford_shadow` | one copy at a time | random Clifford, computational-basis readout (classical shadows) |
+| `pauli_shadow` | one copy at a time | random single-qubit Pauli bases (classical shadows) |
+
+## Trained step
+
+For every protocol and every number of copies, a logistic-regression decoder is trained on labelled simulated
+experiments and tested on fresh ones. It sees, for each of the two queries, the features `[mean v, (mean v)^2, mean(v^2)/N]`
+of the per-snapshot estimates `v`, and the difference of these between the two queries. The decoder has to find out which
+statistic carries the signal. A hand-written estimator (mean for Bell, unbiased U-statistic for shadows) is reported next to it.
+This is a deliberately small model. It is not the recurrent network of the paper.
+
+## Results (3 seeds, `results/`)
+
+![copies needed vs qubits](results/samples_vs_qubits_70.png)
+
+Mean copies needed (trained decoder):
+
+| n | Bell, 70% | Clifford, 70% | Pauli, 70% | Bell, 90% | Clifford, 90% | Pauli, 90% |
+|---|---|---|---|---|---|---|
+| 2 | 2.0 | 7.6 | 9.0 | 5.8 | 18.6 | 26.1 |
+| 4 | 2.0 | 26.0 | 43.6 | 6.1 | 66.3 | 174.6 |
+| 6 | 2.0 | 95.4 | 202.3 | 5.9 | 253.2 | 1165.9 |
+| 8 | 2.0 | 404.2 | 875.7 | 6.4 | 1006.2 | 6154.6 |
+| 10 | 2.0 | 1590.1 | 3982.3 | 6.3 | 4042.6 | 36147.4 |
+
+What the simulation shows, and what it does not:
+
+- The two-copy learner needs a constant number of copies. Two copies (one Bell snapshot) already give about 72.5% accuracy,
+  so the 70% crossing sits at the smallest possible budget and the 70% curve is flat by construction. About 6 copies give 90%.
+- Single-copy learners need exponentially many copies: Clifford shadows about 1.5 x 2^n for 70%, Pauli shadows a larger base
+  (about 3^(3n/4) scaling). At n = 10 the gap is roughly 800x for 70% and 650x for 90% (Clifford) against the Bell learner.
+- The trained decoder matches the hand-derived estimator to within seed spread. It confirms the learner finds the right statistic
+  but does not beat it here. The advantage comes from the measurement, not from the ML step.
+- The advantage is established here for the noiseless, exactly Bell-measurable case. This matches the paper's simulations and
+  theory; it is not a new result. It also says nothing about noisy memory.
+
+## Exactness and validation
+
+All numbers come from samplers that are exact in distribution, not from approximate models:
+
+- Bell: explicit sampling from `p(b) = (1 + a^2 s_P(b)) / 4^n`.
+- Clifford and Pauli shadows: the per-snapshot statistics reduce to a few categories by symmetry, sampled exactly, so n = 10 is cheap.
+
+`tests/test_validation.py` checks the Bell sampler against an exact 4-qubit density-matrix calculation, the Clifford sampler against
+stim's random Clifford tableaux (n = 2, 3), and the Pauli-shadow sampler against an exact density-matrix simulation (n = 2, 3).
+
+## Layout
+
+```
+src/qmem/protocols.py   measurement protocols (add noisy-memory protocols here)
+src/qmem/learner.py     features and trainable decoder (swap in other decoders here)
+src/qmem/sweep.py       accuracy curves and copies-needed
+experiments/            run_sweep.py, analyze.py
+tests/                  validation against exact simulation
+results/                csv files and plots
+docs/                   literature review
+```
+
+## Run
+
+```
+pip install -e ".[test]" pandas
+python experiments/run_sweep.py      # about 40 s on 4 cores
+python experiments/analyze.py
+pytest
+```
