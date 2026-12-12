@@ -199,3 +199,92 @@ class NoisyBellTwoCopy(Protocol):
 
 
 PROTOCOLS = {c.name: c() for c in (BellTwoCopy, CliffordShadow, PauliShadow)}
+
+
+class FlaggedBellTwoCopy(Protocol):
+    """Two-copy learner whose stored copy is protected by an encoder/decoder (see qmem.encoding.Instrument).
+
+    The stored copy is encoded block by block, decays (amplitude damping on every physical qubit), is decoded, and the
+    ancillas are measured, which gives one flag per block. Then the Bell measurement runs against the fresh copy.
+    The fresh copy is not noisy, so E[v_R] = E[v_P v_R] = 0 and, given the flags f of all blocks,
+
+        P(f, v_P = x, v_R = y) = (prob(f) + x m_P(f)) / 4,
+        prob(f) = prod_b T_{f_b}[0, 0] + a prod_b T_{f_b}[0, P_b],
+        m_P(f)  = a (prod_b T_{f_b}[P_b, 0] + a prod_b T_{f_b}[P_b, P_b]),
+
+    with v_R a fair coin independent of v_P. N snapshots are one multinomial draw over the F^(n/k) x 2 outcomes per
+    trial, exact in distribution. Checked against a full density-matrix simulation in tests/test_encoding.py.
+
+    For every query Q it returns the plain sum of v_Q (what study 1 used) and the matched-filter sum
+    sum_i w_Q(f_i) v_Q,i with w_Q(f) = prod_b c_{f_b}(Q_b), the conditional signal of the flags.
+    """
+    copies_per_snapshot = 2
+
+    def __init__(self, instrument, name=None):
+        self.ins = instrument
+        self.name = name or f"flagged_{instrument.label}"
+        self.k = instrument.k
+
+    def block_index(self, Q):
+        n = Q.shape[1]
+        if n % self.k:
+            raise ValueError("n must be a multiple of the block size")
+        Qb = Q.reshape(Q.shape[0], n // self.k, self.k)
+        return (Qb * (4 ** np.arange(self.k - 1, -1, -1))).sum(-1)
+
+    @staticmethod
+    def _pattern_product(tab):
+        """tab: (T, B, F) -> (T, F^B) products over blocks, pattern index base F with block 0 most significant."""
+        T, B, F = tab.shape
+        out = np.ones((T, 1))
+        for b in range(B):
+            out = (out[:, :, None] * tab[:, b, None, :]).reshape(T, -1)
+        return out
+
+    def exact_table(self, a, P, R):
+        """prob(f), m_P(f), w_P(f), w_R(f), each (T, F^B)."""
+        Tt = self.ins.T  # (F, 4^k, 4^k)
+        a = np.broadcast_to(np.asarray(a, float), (P.shape[0],))[:, None]
+        pb, rb = self.block_index(P), self.block_index(R)
+        c = self.ins.signal()  # (F, 4^k)
+        g = lambda i, j: np.moveaxis(Tt[:, i, j], 0, -1)  # noqa: E731  -> (T, B, F)
+        zero = np.zeros_like(pb)
+        prob = self._pattern_product(g(zero, zero)) + a * self._pattern_product(g(zero, pb))
+        mp = a * (self._pattern_product(g(pb, zero)) + a * self._pattern_product(g(pb, pb)))
+        wp = self._pattern_product(np.moveaxis(c[:, pb], 0, -1))
+        wr = self._pattern_product(np.moveaxis(c[:, rb], 0, -1))
+        return prob, mp, wp, wr
+
+    def simulate_flagged(self, n, n_snap, a, P, R, rng, table=None):
+        """table: optional precomputed exact_table(a, P, R), reused when only n_snap changes."""
+        prob, mp, wp, wr = self.exact_table(a, P, R) if table is None else table
+        q = np.concatenate([(prob + mp) / 2, (prob - mp) / 2], axis=1)
+        q = np.clip(q, 0, None)
+        q /= q.sum(1, keepdims=True)
+        K = prob.shape[1]
+        T = q.shape[0]
+        if n_snap < 2 * K:
+            # few snapshots: draw each snapshot's outcome directly (inverse CDF), cheaper than a 2K-category multinomial
+            cdf = np.cumsum(q, 1)
+            cdf[:, -1] = 1.0
+            off = np.arange(T)[:, None]
+            u = rng.random((T, n_snap))
+            idx = np.searchsorted((cdf + off).ravel(), (u + off).ravel(), side="right").reshape(T, n_snap) - off * 2 * K
+            idx = np.minimum(idx, 2 * K - 1)
+            pat, sgn = idx % K, np.where(idx < K, 1.0, -1.0)
+            y = rng.choice([-1.0, 1.0], size=(T, n_snap))
+            rows = np.arange(T)[:, None]
+            return dict(p_plain=sgn.sum(1), p_w=(wp[rows, pat] * sgn).sum(1), r_plain=y.sum(1),
+                        r_w=(wr[rows, pat] * y).sum(1))
+        cnt = rng.multinomial(n_snap, q)
+        cp, cm = cnt[:, :K], cnt[:, K:]
+        nf = cp + cm
+        yr = 2 * rng.binomial(nf, 0.5) - nf
+        xp = cp - cm
+        return dict(p_plain=xp.sum(1).astype(float), p_w=(wp * xp).sum(1), r_plain=yr.sum(1).astype(float),
+                    r_w=(wr * yr).sum(1))
+
+    def simulate(self, n, n_snap, a, P, R, rng):
+        s = self.simulate_flagged(n, n_snap, a, P, R, rng)
+        one = np.full(P.shape[0], float(n_snap))
+        return Stats(s["p_plain"], one, s["r_plain"], one.copy(), n_snap)

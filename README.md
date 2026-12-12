@@ -93,3 +93,13 @@ python experiments/run_ztype.py
 python experiments/analyze_noise.py
 pytest
 ```
+
+## Trained encoders for the stored copy
+
+See `docs/encoder_results.md`. Short version: an encoder/decoder trained from scratch (general unitaries on 2 to 4 qubits, ancilla flag
+read by the learner) raises the T1 threshold from gamma* = 0.5 to 0.60 with one ancilla per qubit (it rediscovers dual-rail) and to
+0.76 at n = 10 with 2-qubit blocks and 2 ancillas (it finds a single-excitation "one-hot" code), at 2 physical qubits per stored qubit.
+At gamma = 0.5 and n = 10 that is 51 copies instead of 931 for 70% accuracy. Encoders without ancillas, and the repetition and [[4,2,2]] codes,
+give no useful gain. A per-qubit rate computed from the encoder alone predicts the learning threshold to within 0.02.
+
+![rate vs gamma](results/encoder/rate_vs_gamma.png)
