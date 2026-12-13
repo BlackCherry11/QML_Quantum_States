@@ -1,0 +1,144 @@
+run,t_mem_us,decoder,c70,c90
+no DD,0.0,mean,2.516114601747102,12.22915348783986
+no DD,0.0,model,2.1008212826139334,11.926505057213687
+no DD,0.0,ramsey,2.0507799463429293,11.789958597358876
+no DD,0.0,learned,2.331219667459982,11.240849141354005
+no DD,25.0,mean,nan,nan
+no DD,25.0,model,nan,nan
+no DD,25.0,ramsey,40.322181661672325,nan
+no DD,25.0,learned,40.15018569932544,nan
+no DD,50.0,mean,nan,nan
+no DD,50.0,model,nan,nan
+no DD,50.0,ramsey,36.413160392832104,nan
+no DD,50.0,learned,40.80202464479608,nan
+no DD,75.0,mean,nan,nan
+no DD,75.0,model,nan,nan
+no DD,75.0,ramsey,13.605508132629344,nan
+no DD,75.0,learned,13.452781303731523,nan
+no DD,100.0,mean,nan,nan
+no DD,100.0,model,nan,nan
+no DD,100.0,ramsey,81.44133231050226,nan
+no DD,100.0,learned,76.20019564635541,nan
+no DD,125.0,mean,nan,nan
+no DD,125.0,model,nan,nan
+no DD,125.0,ramsey,81.52061407752375,nan
+no DD,125.0,learned,76.72018193508183,nan
+no DD,150.0,mean,nan,nan
+no DD,150.0,model,nan,nan
+no DD,150.0,ramsey,nan,nan
+no DD,150.0,learned,nan,nan
+no DD,175.0,mean,nan,nan
+no DD,175.0,model,nan,nan
+no DD,175.0,ramsey,nan,nan
+no DD,175.0,learned,nan,nan
+no DD,200.0,mean,nan,nan
+no DD,200.0,model,nan,nan
+no DD,200.0,ramsey,nan,nan
+no DD,200.0,learned,nan,nan
+no DD,225.0,mean,nan,nan
+no DD,225.0,model,nan,nan
+no DD,225.0,ramsey,nan,nan
+no DD,225.0,learned,nan,nan
+no DD,250.0,mean,nan,nan
+no DD,250.0,model,nan,nan
+no DD,250.0,ramsey,nan,nan
+no DD,250.0,learned,nan,nan
+no DD,275.0,mean,nan,nan
+no DD,275.0,model,nan,nan
+no DD,275.0,ramsey,nan,nan
+no DD,275.0,learned,nan,nan
+no DD,300.0,mean,nan,nan
+no DD,300.0,model,nan,nan
+no DD,300.0,ramsey,nan,nan
+no DD,300.0,learned,nan,nan
+DD,0.0,mean,2.0,8.529963743583364
+DD,0.0,model,2.0,8.632681430770353
+DD,0.0,learned,2.0,8.188884312535611
+DD,25.0,mean,17.376729556999813,nan
+DD,25.0,model,17.622070315994208,nan
+DD,25.0,learned,13.874374134686052,116.63893794785213
+DD,50.0,mean,nan,nan
+DD,50.0,model,nan,nan
+DD,50.0,learned,nan,nan
+DD,75.0,mean,nan,nan
+DD,75.0,model,nan,nan
+DD,75.0,learned,nan,nan
+DD,100.0,mean,nan,nan
+DD,100.0,model,nan,nan
+DD,100.0,learned,57.23135074718843,nan
+DD,125.0,mean,nan,nan
+DD,125.0,model,nan,nan
+DD,125.0,learned,nan,nan
+DD,150.0,mean,nan,nan
+DD,150.0,model,nan,nan
+DD,150.0,learned,nan,nan
+DD,175.0,mean,nan,nan
+DD,175.0,model,nan,nan
+DD,175.0,learned,nan,nan
+DD,200.0,mean,nan,nan
+DD,200.0,model,nan,nan
+DD,200.0,learned,nan,nan
+DD,225.0,mean,nan,nan
+DD,225.0,model,nan,nan
+DD,225.0,learned,nan,nan
+DD,250.0,mean,nan,nan
+DD,250.0,model,nan,nan
+DD,250.0,learned,nan,nan
+DD,275.0,mean,nan,nan
+DD,275.0,model,nan,nan
+DD,275.0,learned,nan,nan
+DD,300.0,mean,nan,nan
+DD,300.0,model,nan,nan
+DD,300.0,learned,nan,nan
+phase-corrected,0.0,mean,2.0068576280395978,7.814136352618847
+phase-corrected,0.0,model,2.0,7.793909142936066
+phase-corrected,0.0,ramsey,2.0,7.934201558773801
+phase-corrected,0.0,learned,2.0,7.950124457562881
+phase-corrected,25.0,mean,3.7092337639710333,21.86602376437911
+phase-corrected,25.0,model,3.300412409297214,22.72450556400749
+phase-corrected,25.0,ramsey,3.2460766535630206,21.102647444286493
+phase-corrected,25.0,learned,3.51298742588435,20.55516157757819
+phase-corrected,50.0,mean,22.063015694991186,nan
+phase-corrected,50.0,model,24.183764521734616,nan
+phase-corrected,50.0,ramsey,17.83882503874862,nan
+phase-corrected,50.0,learned,15.468601884558963,nan
+phase-corrected,75.0,mean,nan,nan
+phase-corrected,75.0,model,nan,nan
+phase-corrected,75.0,ramsey,nan,nan
+phase-corrected,75.0,learned,92.36635294374065,nan
+phase-corrected,100.0,mean,nan,nan
+phase-corrected,100.0,model,nan,nan
+phase-corrected,100.0,ramsey,nan,nan
+phase-corrected,100.0,learned,nan,nan
+phase-corrected,125.0,mean,nan,nan
+phase-corrected,125.0,model,nan,nan
+phase-corrected,125.0,ramsey,nan,nan
+phase-corrected,125.0,learned,71.08314883999097,nan
+phase-corrected,150.0,mean,nan,nan
+phase-corrected,150.0,model,nan,nan
+phase-corrected,150.0,ramsey,nan,nan
+phase-corrected,150.0,learned,108.79516706015323,nan
+phase-corrected,175.0,mean,nan,nan
+phase-corrected,175.0,model,nan,nan
+phase-corrected,175.0,ramsey,nan,nan
+phase-corrected,175.0,learned,nan,nan
+phase-corrected,200.0,mean,nan,nan
+phase-corrected,200.0,model,nan,nan
+phase-corrected,200.0,ramsey,nan,nan
+phase-corrected,200.0,learned,nan,nan
+phase-corrected,225.0,mean,nan,nan
+phase-corrected,225.0,model,nan,nan
+phase-corrected,225.0,ramsey,nan,nan
+phase-corrected,225.0,learned,nan,nan
+phase-corrected,250.0,mean,nan,nan
+phase-corrected,250.0,model,nan,nan
+phase-corrected,250.0,ramsey,nan,nan
+phase-corrected,250.0,learned,nan,nan
+phase-corrected,275.0,mean,nan,nan
+phase-corrected,275.0,model,nan,nan
+phase-corrected,275.0,ramsey,nan,nan
+phase-corrected,275.0,learned,nan,nan
+phase-corrected,300.0,mean,nan,nan
+phase-corrected,300.0,model,nan,nan
+phase-corrected,300.0,ramsey,nan,nan
+phase-corrected,300.0,learned,nan,nan

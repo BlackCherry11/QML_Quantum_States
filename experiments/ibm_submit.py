@@ -94,6 +94,8 @@ def main():
     ap.add_argument("--run-local", action="store_true", help="with --fake: run on the local noisy simulator")
     ap.add_argument("--job-per-tmem", action="store_true",
                     help="one job per storage time instead of one job with all PUBs (if the payload is too large)")
+    ap.add_argument("--ref-tmem-us", type=float, default=ir.REF_TMEM_US,
+                    help="rank couplers by their predicted rate at this storage time (0 for a no-storage scaling run)")
     ap.add_argument("--pairs-from", default=None, help="reuse the qubits of an earlier run or calibration folder")
     ap.add_argument("--phase-cal", default=None,
                     help="phase_cal.json from ibm_phase_cal.py: undo the measured phase of each stored qubit with a "
@@ -116,7 +118,7 @@ def main():
         if cal is not None and [pc.B.q for pc in pairs] != cal["stored_qubits"]:
             raise SystemExit("--pairs-from and --phase-cal use different qubits")
     else:
-        pairs = ir.select_pairs(backend, args.n)
+        pairs = ir.select_pairs(backend, args.n, ref_tmem_us=args.ref_tmem_us)
     if len(pairs) != args.n:
         raise SystemExit(f"{len(pairs)} pairs but --n {args.n}")
     inj = np.array([float(x) for x in args.inject_khz.split(",")]) * 1e3 if args.inject_khz else None

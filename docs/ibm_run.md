@@ -81,6 +81,38 @@ used 124 s. Data are in `results/ibm_run/kingston_20261213/{phase_cal,corrected}
 Next step: choose the stored qubits by a Ramsey screen (stable phase, high contrast) instead of by reported T2, which
 would avoid qubits like q149. Or swap roles on the 148-149 pair so that 148 stores the copy.
 
+### Re-analysis with calibration-aware decoders (no QPU time)
+
+`experiments/ibm_decoders.py` scores each query by a likelihood ratio, `sum log(1 + s_Q v_Q)`. Here `s_Q` is the
+signal expected if Q were the unknown Pauli. The decoders differ only in where `s_Q` comes from:
+
+- **model:** the calibration-sheet model.
+- **ramsey:** the model plus the measured phase and contrast of each stored qubit. It uses no hardware labels.
+- **learned:** one factor per pair and Pauli type, fitted on hardware tasks with known answers. It uses 5-fold
+  cross-validation, so every task is scored by factors fitted on other tasks. The factors may be negative, so a phase
+  that flips the sign of the signal is learned from data.
+
+Results are in `results/ibm_run/kingston_20261213/decoders/`.
+
+| run | decoder | 70% crossing | copies for 70% at 25 / 50 us |
+|---|---|---|---|
+| no DD | mean | below 25 us | not reached / not reached |
+| no DD | ramsey | 21 us | 40 / 36 |
+| no DD | learned | 21 us | 40 / 41 |
+| DD | learned | 25 to 50 us | 14 / not reached |
+| phase-corrected | mean | 50 to 75 us | 3.7 / 22 |
+| phase-corrected | learned | 57 us | 3.5 / 15.5 |
+
+- On the uncorrected data, the decoders that know or learn the phase turn "never reaches 70% within 128 copies" into
+  about 40 copies at 25 to 50 us. That is still worse than Clifford shadows (26).
+- On the corrected data, the learned decoder saves about 30% of the copies at 50 us and moves the crossing from 50-75
+  us to 57 us.
+
+This is the expected limit, not a weakness of the decoder. A phase `theta` on the stored qubit turns the X/Y part of
+the stored state partly into a component (`X_A Y_B`) that the Bell basis never measures. The data keep only a factor
+`cos(theta)`, and no post-processing can recover the rest. So the phase has to be undone in the circuit, before the
+Bell measurement, as the virtual-Z correction does. Training then adds a modest gain on top.
+
 ## What the run does
 
 - **Task.** Same as in the rest of the repo: `rho = (I + a P)/2^n`, `a = ±0.95`, unknown random Pauli `P`. The learner
