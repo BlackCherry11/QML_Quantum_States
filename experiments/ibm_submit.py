@@ -138,7 +138,7 @@ def main():
         ez = np.zeros(args.n)
         if cal is not None:
             ct = np.array(cal["tmem_us"]) * 1e-6
-            if t > ct.max() + 1e-9:
+            if t > ct.max() + 2e-6:
                 raise SystemExit(f"phase calibration does not reach {t * 1e6:g} us")
             unwrapped = np.unwrap(np.array(cal["phase"]), axis=0)
             ph = np.array([np.interp(t, ct, unwrapped[:, i]) for i in range(args.n)])

@@ -49,6 +49,38 @@ undo it with a virtual Z rotation, which needs no extra pulse. Or learn the corr
 for the decoder. Staggered decoupling, which pulses neighbouring qubits at different times, is the other option to
 test.
 
+### Follow-up the same day: phase calibration and correction
+
+These runs used the same qubits and tasks. A Ramsey-type calibration (`experiments/ibm_phase_cal.py`, 13 s of QPU)
+put each stored qubit in |+>, let it wait 0 to 300 us, and read it along X and Y. The run with the correction then
+used 124 s. Data are in `results/ibm_run/kingston_20261213/{phase_cal,corrected}`.
+
+![phase calibration](../results/ibm_run/kingston_20261213/phase_cal/phase_cal.png)
+
+- **The collapse was a coherent phase.** The stored qubits drift by -11.6, +7.4, -1.2 and +5.3 kHz from their drive
+  frames, steadily (phase linear in time, residual 0.07 to 0.08 rad). The exception is q149 (0.32 rad).
+- **The model plus these phases reproduces the morning's uncorrected X/Y data** at every storage time, including the
+  revival at 150 us (0.043 predicted vs 0.053 ± 0.010 measured). Nothing was fitted to the run itself.
+- **Free-decay T2\*** is 358 to 447 us on three of the stored qubits, close to their echo T2. q149 is different. Its
+  Ramsey contrast oscillates (0.64 at 25 us, 0.36 at 50 us, 0.63 at 75 us), which points to two frequencies, as from a
+  coupled two-level defect or charge-parity switching. A fixed phase correction cannot undo that.
+- **Correction result** (virtual RZ after the delay, no extra pulses), for X/Y-type Paulis:
+
+  | storage | uncorrected | corrected | model with measured contrast | ideal model |
+  |---|---|---|---|---|
+  | 0 us | 0.69 | 0.80 | 0.84 | 0.84 |
+  | 25 us | 0.14 | 0.55 | 0.54 | 0.70 |
+  | 50 us | -0.02 | 0.23 | 0.35 | 0.59 |
+  | 100 us | -0.05 | 0.08 | 0.33 | 0.42 |
+
+  At 25 us the correction recovers all the signal the measured contrast allows. From 50 us on it falls short, mainly
+  because of q149 and some drift between calibration and run.
+- **Crossing with Clifford shadows (70%)** moved from below 25 us to 50 to 75 us. For 90% it is now 25 to 50 us. At
+  0 us the corrected run reaches 70% with 2.0 copies and 90% with 7.9 copies, against a prediction of 7.2.
+
+Next step: choose the stored qubits by a Ramsey screen (stable phase, high contrast) instead of by reported T2, which
+would avoid qubits like q149. Or swap roles on the 148-149 pair so that 148 stores the copy.
+
 ## What the run does
 
 - **Task.** Same as in the rest of the repo: `rho = (I + a P)/2^n`, `a = ±0.95`, unknown random Pauli `P`. The learner
