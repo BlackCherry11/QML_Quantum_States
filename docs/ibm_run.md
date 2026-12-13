@@ -180,6 +180,34 @@ about twice as fast per pair as their calibrations predict, so this is systemati
 likely causes are crosstalk between simultaneous pairs, readout crosstalk and drift, all missing from the model. On
 both chips, the two-copy learner's cost grows slowly. The single-copy cost grows as 2^n.
 
+### Crosstalk test (preliminary, 12 s of QPU)
+
+This was a small test, run with the quota left. A full-size version is planned after the quota refills (around
+2027-01-10). `experiments/ibm_crosstalk.py` ran n = 8 on ibm_kingston, no storage, 250 tasks x 64 snapshots, with the
+same tasks in two layouts:
+
+- **packed:** every pair touches another pair.
+- **spread:** no pair is a neighbour of, or shares a neighbour with, another pair.
+
+Data are in `results/ibm_run/kingston_20261213/crosstalk/`.
+
+| layout | signal meas / pred | ratio (68% CI) | per-pair extra factor | copies 70% / 90% |
+|---|---|---|---|---|
+| packed | 0.638 / 0.778 | 0.820 (0.811-0.828) | 0.975 | 2.6 / 14.7 |
+| spread | 0.654 / 0.809 | 0.809 (0.801-0.817) | 0.974 | 2.7 / 12.7 |
+
+- Both layouts lose the same fraction relative to their own prediction. So **crosstalk between neighbouring pairs is not
+  what makes the chip lose signal twice as fast as the model.** It is an extra loss of about 2.5% per pair, present
+  wherever the pair sits.
+- Per-pair factors fitted from the data are 4 to 5% below the model for Z-type Paulis and X/Y Paulis alike. A phase or
+  dephasing error would hit only X/Y, so it is not that. This points to readout and gate errors being larger than
+  reported, or to crosstalk from reading out all qubits at the same time. Both layouts read out 16 qubits at once, so
+  the test cannot rule out the second.
+- Two pairs appear in both layouts. 45-44 does a little worse when packed (0.94/0.95 vs 0.97/0.98) and 68-69 does not.
+  This is too few pairs to conclude anything.
+- Next (after the refill): a readout-only calibration of the same qubits, measured one at a time and all together, to
+  separate the reported readout error, simultaneous-readout crosstalk and gate error.
+
 ## What the run does
 
 - **Task.** Same as in the rest of the repo: `rho = (I + a P)/2^n`, `a = ±0.95`, unknown random Pauli `P`. The learner
