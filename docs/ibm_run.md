@@ -158,6 +158,28 @@ recalibrated and corrected. Results are in `results/ibm_run/kingston_20261213/{s
 - The X/Y signal is now 70 to 80% of the model at every storage time. Z-type Paulis match the model.
 - q21 drifted from +5.3 to +2.0 kHz in 40 minutes. The phase calibration has to be taken right before the run.
 
+### Second chip: ibm_fez scaling (50 s of QPU)
+
+This ran on the same day with the same code, 250 tasks, n = 2 to 48. At submission, Fez had the better live
+calibration of the two remaining chips (summed predicted rate over 48 pairs: -4.4 for Fez vs -5.4 for Marrakesh).
+Results are in `results/ibm_run/fez_20261213/scaling/`. The comparison figure is
+`results/ibm_run/scaling_two_chips.png`.
+
+![two chips](../results/ibm_run/scaling_two_chips.png)
+
+| n | Fez copies 70% / 90% | Kingston copies 70% / 90% |
+|---|---|---|
+| 4 | 2.0 / 8.5 | 2.2 / 9.9 |
+| 8 | 2.5 / 12 | 2.7 / 13.7 |
+| 16 | 4.7 / 30 | 4.6 / 25 |
+| 32 | 39 / 212 | 18.5 / 125 |
+| 48 | 69% at 256 copies (not reached) | 91 / 82% at 256 copies |
+
+The measured per-qubit rate is -0.18 on Fez (model -0.09) and -0.13 on Kingston (model -0.07). Both chips lose signal
+about twice as fast per pair as their calibrations predict, so this is systematic, not a quirk of one chip. The
+likely causes are crosstalk between simultaneous pairs, readout crosstalk and drift, all missing from the model. On
+both chips, the two-copy learner's cost grows slowly. The single-copy cost grows as 2^n.
+
 ## What the run does
 
 - **Task.** Same as in the rest of the repo: `rho = (I + a P)/2^n`, `a = ±0.95`, unknown random Pauli `P`. The learner

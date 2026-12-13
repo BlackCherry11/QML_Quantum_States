@@ -140,7 +140,8 @@ the model. A Ramsey calibration showed coherent drifts of -12 to +7 kHz on the s
 phases reproduces the collapse. A virtual-Z correction raised the X/Y signal at 25 us from 0.14 to 0.55 and moved the 70%
 crossing from below 25 us to 50 to 75 us. One stored qubit with a beating Ramsey signal limits it beyond that. Choosing the stored qubits by a Ramsey screen and
 correcting them moved the 70% crossing to 129 us. A no-storage scaling run reached n = 48 (96 physical qubits): 70%
-accuracy with 91 copies, where single-copy learners need about 10^14. The measured per-qubit rate is -0.13 (model -0.07).
+accuracy with 91 copies, where single-copy learners need about 10^14. The measured per-qubit rate is -0.13 (model -0.07). A repeat on ibm_fez gives -0.18 (model -0.09), with 70% at
+n = 32 for 39 copies.
 See `docs/ibm_run.md`.
 
 ![predicted copies vs storage time](results/ibm_run/predictions/predicted_copies_vs_tmem.png)
