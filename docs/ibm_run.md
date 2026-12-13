@@ -113,6 +113,51 @@ the stored state partly into a component (`X_A Y_B`) that the Bell basis never m
 `cos(theta)`, and no post-processing can recover the rest. So the phase has to be undone in the circuit, before the
 Bell measurement, as the virtual-Z correction does. Training then adds a modest gain on top.
 
+### Scaling run and screened storage run (same afternoon, 137 s of QPU)
+
+**Scaling, no storage** (`experiments/ibm_scaling.py`, one job, 67 s). The pairs are nested: the best 48 couplers,
+ranked with no storage, and size n uses the first n. There are 300 tasks per size. Results are in
+`results/ibm_run/kingston_20261213/scaling/`.
+
+![scaling](../results/ibm_run/kingston_20261213/scaling/scaling.png)
+
+| n (physical qubits) | signal meas / pred | copies 70% meas / pred | copies 90% meas / pred | Clifford 70% / 90% |
+|---|---|---|---|---|
+| 2 (4) | 0.83 / 0.88 | 2.0 / 2.0 | 7.5 / 6.1 | 8 / 19 |
+| 4 (8) | 0.75 / 0.86 | 2.2 / 2.0 | 9.9 / 6.9 | 26 / 69 |
+| 8 (16) | 0.66 / 0.81 | 2.7 / 2.0 | 13.7 / 8.5 | 416 / 1,030 |
+| 12 (24) | 0.55 / 0.76 | 3.5 / 2.2 | 18.4 / 9.6 | 6,400 / 16,000 |
+| 16 (32) | 0.49 / 0.70 | 4.6 / 2.3 | 25 / 11 | 1.0e5 / 2.7e5 * |
+| 24 (48) | 0.36 / 0.60 | 8.8 / 3.2 | 51 / 17 | 2.7e7 / 6.8e7 * |
+| 32 (64) | 0.24 / 0.50 | 18.5 / 4.7 | 125 / 25 | 6.8e9 / 1.8e10 * |
+| 48 (96) | 0.11 / 0.30 | 91 / 13 | not reached / 69 | 4.5e14 / 1.1e15 * |
+
+\* Clifford numbers above n = 12 extrapolate the simulated `1.59 x 2^n` (70%) and `4.06 x 2^n` (90%) laws. Huang et al.
+prove that any single-copy learner needs exponentially many copies.
+
+On real hardware, the measured per-qubit rate is `r = -0.13` against `-0.07` predicted from the calibration. The
+learner loses signal about twice as fast per pair as the model says, probably from crosstalk across the many
+simultaneous pairs, readout crosstalk and drift. Even so, `r` is far from -1, and at 96 physical qubits the two-copy
+learner reaches 70% with 91 copies.
+
+**Ramsey screen and corrected storage** (`experiments/ibm_screen.py`, 8 s; phase calibration 7 s; storage run 0 to 150
+us, 55 s). The screen tried 16 couplers in both orientations and picked the stored qubits with the steadiest phase.
+The chosen qubits were 21, 28, 33 and 95, whose contrast stays at 0.55 or above up to 150 us. These qubits were then
+recalibrated and corrected. Results are in `results/ibm_run/kingston_20261213/{screen,phase_cal_screened,screened_corrected}/`.
+
+| storage | X/Y signal meas / pred | copies 70% | copies 90% |
+|---|---|---|---|
+| 0 us | 0.79 / 0.83 | 2.0 | 8.8 |
+| 50 us | 0.44 / 0.56 | 5.7 | 39 |
+| 100 us | 0.24 / 0.38 | 17.5 | not reached |
+| 150 us | 0.18 / 0.26 | 41.5 | not reached |
+
+- **70% crossing with Clifford shadows: 129 us**, against below 25 us uncorrected and 50 to 75 us with the first
+  correction. The model predicts above 150 us for these qubits.
+- **90% crossing: 64 us.**
+- The X/Y signal is now 70 to 80% of the model at every storage time. Z-type Paulis match the model.
+- q21 drifted from +5.3 to +2.0 kHz in 40 minutes. The phase calibration has to be taken right before the run.
+
 ## What the run does
 
 - **Task.** Same as in the rest of the repo: `rho = (I + a P)/2^n`, `a = ±0.95`, unknown random Pauli `P`. The learner
