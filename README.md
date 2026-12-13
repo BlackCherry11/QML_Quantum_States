@@ -125,13 +125,18 @@ python experiments/real_chip_pairs.py
 python experiments/analyze_hardware.py
 ```
 
-## IBM hardware run (ready to submit, not yet run)
+## IBM hardware run (first run: ibm_kingston, 2026-12-13)
 
 See `docs/ibm_run.md`. The experiment uses n = 4 on the 4 best couplers of an IBM Heron chip, with the stored copy waiting
 0 to 300 us. It takes 300 tasks x 64 Bell snapshots per storage time, one shot per random preparation, and 13 PUBs in one
 Sampler job. That is about 1.7 min of QPU time, within the free plan's 10 min. The model predicts that the two-copy learner
 stops beating noiseless Clifford shadows at 235 to 257 us (70% target) on Heron r3, and at about 190 us on Heron r2
 (ibm_kingston). A local noisy simulation of the exact job on fake ibm_boston gives 231 us, against 237 us predicted.
+
+On real ibm_kingston, at zero storage, the two-copy learner reached 70% with 2.0 to 2.5 copies and 90% with 8 to 12. The
+noiseless Clifford-shadow learner needs 26 and 69. The stored copy, though, lost its X/Y information within 25 to 50 us,
+far faster than T2, with partial revivals. That points to a coherent phase error on idle qubits. Z-type components followed
+the model. See `docs/ibm_run.md`.
 
 ![predicted copies vs storage time](results/ibm_run/predictions/predicted_copies_vs_tmem.png)
 

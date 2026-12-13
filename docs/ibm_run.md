@@ -3,7 +3,51 @@
 This is the hardware experiment recommended by study 3 (`docs/hardware_noise_results.md`). It runs the two-copy Bell
 learner on an IBM Heron chip at n = 4, with copy B stored for 0 to 300 us. It measures where the learner stops beating
 the best single-copy learner (noiseless Clifford shadows). Everything up to submission is ready and checked end to end
-on a local noisy simulation. **Nothing has been submitted to IBM.**
+on a local noisy simulation. **First hardware run: ibm_kingston, 2026-12-13 (results below).**
+
+## Hardware results: ibm_kingston, 2026-12-13
+
+There were two jobs on the same 4 couplers (148-149, 15-14, 94-95, 20-21; stored copy on 149, 14, 95, 21) with the same
+tasks and preparations. The first had no dynamical decoupling, the second used XpXm decoupling (`--dd`). Each used
+124 s of QPU time, against 102 s estimated. Data, summaries and plots are in `results/ibm_run/kingston_20261213/`.
+
+![signal by Pauli type](../results/ibm_run/kingston_20261213/signal_by_type.png)
+
+**1. With no storage, the memory advantage shows up clearly on the hardware.** At `t_mem = 0`, using the decoder
+trained only on simulation:
+
+| | copies for 70% | copies for 90% |
+|---|---|---|
+| two-copy, hardware, no DD | 2.5 | 12.4 |
+| two-copy, hardware, DD | 2.0 | 8.4 |
+| two-copy, model prediction | 2.0 | 7.2 |
+| single-copy Clifford shadows, noiseless simulation | 26 | 69 |
+
+That is a 10 to 13x fewer copies at 70% and 5.5 to 8x fewer at 90%, against a single-copy learner given perfect
+hardware. The measured signal is 0.69 (no DD) and 0.78 (DD), against 0.84 predicted.
+
+**2. Storage is much worse than the model predicts, and only for X/Y components.**
+
+- When the unknown Pauli has only Z and I, the stored copy holds Z eigenstates. The signal then follows the model's
+  T1 prediction within error bars, out to 300 us (left panel, no DD).
+- When the Pauli has an X or Y, the signal falls to 0.14 to 0.24 at 25 us and to zero by 50 us. The model predicts
+  0.70 and 0.59. That is far faster than the calibrated T2 of the stored qubits (430 to 540 us, echo).
+- Weight-1 Paulis partly come back at 150 to 200 us (+0.2 to +0.3). Decay cannot do that, but a coherent phase can.
+  So the likely cause is a coherent phase on the stored qubits: a frequency offset from the drive frame, or ZZ coupling
+  to neighbours, of order a few kHz. Plain T2 decay is ruled out.
+- XpXm decoupling raises the signal at 0 us, but it does not rescue X/Y storage. It also makes the Z-type decay
+  faster. One possible reason is that synchronised pulses on neighbouring qubits do not cancel ZZ between them, and
+  each pulse adds error.
+
+**3. Measured crossing with Clifford shadows:** below 25 us without DD and between 25 and 50 us with DD (70% target).
+The model predicted 205 us for these qubits.
+
+**What this means.** At zero storage, the hardware advantage at n = 4 is real. With storage, what limits it on today's
+chips is a coherent phase error on idle qubits, not T1 or T2. Study 3's model left this out. It also suggests a fix that
+costs almost nothing: measure each stored qubit's phase against time (a Ramsey-type check, about 20 s of QPU), then
+undo it with a virtual Z rotation, which needs no extra pulse. Or learn the correction from data, as a calibration step
+for the decoder. Staggered decoupling, which pulses neighbouring qubits at different times, is the other option to
+test.
 
 ## What the run does
 
