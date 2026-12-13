@@ -19,6 +19,7 @@ The run folder (runs/<backend>_<UTC time>/) holds config.json, tasks.npz (P, R, 
 """
 import argparse
 import datetime as _dt
+import json
 import os
 import sys
 import time
@@ -93,6 +94,11 @@ def main():
     ap.add_argument("--run-local", action="store_true", help="with --fake: run on the local noisy simulator")
     ap.add_argument("--job-per-tmem", action="store_true",
                     help="one job per storage time instead of one job with all PUBs (if the payload is too large)")
+    ap.add_argument("--pairs-from", default=None, help="reuse the qubits of an earlier run or calibration folder")
+    ap.add_argument("--phase-cal", default=None,
+                    help="phase_cal.json from ibm_phase_cal.py: undo the measured phase of each stored qubit with a "
+                         "virtual RZ after the delay (uses that calibration's qubits)")
+    ap.add_argument("--inject-khz", default=None, help="local tests only: detuning added to each stored qubit")
     ap.add_argument("--out", default="runs")
     args = ap.parse_args()
 
@@ -101,7 +107,21 @@ def main():
     tmems = [float(x) * 1e-6 for x in args.tmem_us.split(",")]
     rng = np.random.default_rng(args.seed)
 
-    pairs = ir.select_pairs(backend, args.n)
+    cal = None
+    if args.phase_cal:
+        cal = json.load(open(args.phase_cal))
+        args.pairs_from = args.pairs_from or os.path.dirname(os.path.abspath(args.phase_cal))
+    if args.pairs_from:
+        pairs = [ir.PairCal.from_json(p) for p in json.load(open(os.path.join(args.pairs_from, "pairs.json")))]
+        if cal is not None and [pc.B.q for pc in pairs] != cal["stored_qubits"]:
+            raise SystemExit("--pairs-from and --phase-cal use different qubits")
+    else:
+        pairs = ir.select_pairs(backend, args.n)
+    if len(pairs) != args.n:
+        raise SystemExit(f"{len(pairs)} pairs but --n {args.n}")
+    inj = np.array([float(x) for x in args.inject_khz.split(",")]) * 1e3 if args.inject_khz else None
+    if inj is not None and not args.fake:
+        raise SystemExit("--inject-khz is for local tests only")
     print("pairs (A, B=stored):")
     for pc in pairs:
         print(f"  {pc.A.q:3d}-{pc.B.q:3d}  e2={pc.e2:.2e}  ro_A={(pc.A.p10 + pc.A.p01) / 2:.3%} "
@@ -113,9 +133,20 @@ def main():
         gran = backend.target.timing_constraints().granularity
     except Exception:  # noqa: BLE001
         gran = 16
-    circuits, used = [], []
+    circuits, used, corr = [], [], []
     for t in tmems:
-        qc, tu = ir.build_circuit(args.n, t, dt=dt, granularity=gran)
+        ez = np.zeros(args.n)
+        if cal is not None:
+            ct = np.array(cal["tmem_us"]) * 1e-6
+            if t > ct.max() + 1e-9:
+                raise SystemExit(f"phase calibration does not reach {t * 1e6:g} us")
+            unwrapped = np.unwrap(np.array(cal["phase"]), axis=0)
+            ph = np.array([np.interp(t, ct, unwrapped[:, i]) for i in range(args.n)])
+            ez = ez - ph
+            corr.append(ph.tolist())
+        if inj is not None:
+            ez = ez + 2 * np.pi * inj * t
+        qc, tu = ir.build_circuit(args.n, t, dt=dt, granularity=gran, extra_z=ez if np.any(ez) else None)
         circuits.append(ir.transpile_for(backend, qc, pairs))
         used.append(tu)
     ops = circuits[0].count_ops()
@@ -152,7 +183,8 @@ def main():
     cfg = dict(backend=backend.name, fake=args.fake, n=n, tasks=T, snapshots=N, tmem_us=[round(t * 1e6, 6) for t in tmems],
                tmem_used_us=[round(t * 1e6, 6) for t in used], seed=args.seed, dd=args.dd, layout=ir.physical_layout(pairs),
                est_qpu_s=secs, rep_delay_s=rep, circuit_durations_s=durs, created_utc=stamp,
-               ops=dict(ops))
+               ops=dict(ops), phase_cal=args.phase_cal, phase_correction_rad=corr or None,
+               inject_khz=None if inj is None else (inj / 1e3).tolist())
     ir.save_json(os.path.join(run_dir, "config.json"), cfg)
     print(f"run folder: {run_dir}")
 

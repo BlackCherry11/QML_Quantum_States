@@ -130,9 +130,11 @@ def candidate_pairs(backend):
 
 # ------------------------------------------------------------------------------------------------ prediction model
 
-def pair_ptm(pc: PairCal, t_mem):
+def pair_ptm(pc: PairCal, t_mem, phase=0.0, T2_mem=None):
     """16 x 16 PTM of the pair channel: prep noise (each qubit its own SX error), storage relaxation of B with B's own
-    T1, T2, the compiled noisy Bell circuit (pair-mean T1, T2 as in qmem.hardware), each qubit's own readout flips."""
+    T1, T2, the compiled noisy Bell circuit (pair-mean T1, T2 as in qmem.hardware), each qubit's own readout flips.
+    phase: an extra coherent RZ(phase) on B after storage (a measured phase error); T2_mem: replaces B's T2 for the
+    storage step (e.g. a measured free-decay T2*)."""
     dA, dB, dP = pc.device("A"), pc.device("B"), pc.device("pair")
     gates = hw.compiled_bell(pc.gate)
     U = hw.ideal_unitary(gates, 2)
@@ -142,7 +144,9 @@ def pair_ptm(pc: PairCal, t_mem):
         hw.prep_noise(rho, (0,), dA)
         hw.prep_noise(rho, (1,), dB)
         if t_mem > 0:
-            rho.apply(hw.relax_kraus(t_mem, dB.T1, dB.T2), (1,))
+            rho.apply(hw.relax_kraus(t_mem, dB.T1, min(T2_mem or dB.T2, 2 * dB.T1)), (1,))
+        if phase:
+            rho.unitary(np.diag([np.exp(-0.5j * phase), np.exp(0.5j * phase)]), (1,))
         hw.run_noisy(rho, gates, dP, 2)
         rho.apply(roA, (0,))
         rho.apply(roB, (1,))
@@ -152,12 +156,16 @@ def pair_ptm(pc: PairCal, t_mem):
     return hw.ptm_of(fn, 2)
 
 
-def pair_tables(pc: PairCal, t_mem):
-    return hw.tables_from_pair_ptms(pair_ptm(pc, t_mem)[None], 1, f"q{pc.A.q}-q{pc.B.q}")
+def pair_tables(pc: PairCal, t_mem, phase=0.0, T2_mem=None):
+    return hw.tables_from_pair_ptms(pair_ptm(pc, t_mem, phase, T2_mem)[None], 1, f"q{pc.A.q}-q{pc.B.q}")
 
 
-def model(pairs, t_mem):
-    return hw.HeteroBellTwoCopy([pair_tables(pc, t_mem) for pc in pairs], name=f"pred_t{t_mem * 1e6:g}us")
+def model(pairs, t_mem, phases=None, T2_mem=None):
+    """Prediction model. phases / T2_mem: optional per-pair coherent phase and storage T2 (from a calibration)."""
+    ph = phases if phases is not None else [0.0] * len(pairs)
+    t2 = T2_mem if T2_mem is not None else [None] * len(pairs)
+    return hw.HeteroBellTwoCopy([pair_tables(pc, t_mem, float(p), t) for pc, p, t in zip(pairs, ph, t2)],
+                                name=f"pred_t{t_mem * 1e6:g}us")
 
 
 def pair_rate(pc, t_mem):
@@ -184,10 +192,25 @@ def select_pairs(backend, n, ref_tmem_us=REF_TMEM_US, exclude=()):
 
 # ------------------------------------------------------------------------------------------------ circuits
 
-def build_circuit(n, t_mem, dt=None, granularity=16):
+def _delay(qc, qubits, t_mem, dt, granularity):
+    if t_mem <= 0:
+        return 0.0
+    if dt:
+        samples = int(round(t_mem / dt / granularity)) * granularity
+        if samples > 0:
+            for j in qubits:
+                qc.delay(samples, j, unit="dt")
+        return samples * dt
+    for j in qubits:
+        qc.delay(t_mem, j, unit="s")
+    return t_mem
+
+
+def build_circuit(n, t_mem, dt=None, granularity=16, extra_z=None):
     """Virtual circuit on 2n qubits: A_i = 2i, B_i = 2i + 1. Parameters th[0..2n), ph[0..2n) (same index order).
-    The delay is rounded to a multiple of `granularity` samples of dt (IBM timing constraint). Returns (qc, t_mem
-    actually used)."""
+    The delay is rounded to a multiple of `granularity` samples of dt (IBM timing constraint). extra_z: optional n
+    angles of a (virtual) RZ applied to each stored qubit B_i right after the delay, used to undo a calibrated phase
+    error (see qmem.ibm_run.ramsey_phases). Returns (qc, t_mem actually used)."""
     from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
     from qiskit.circuit import ParameterVector
     qr = QuantumRegister(2 * n, "q")
@@ -198,18 +221,11 @@ def build_circuit(n, t_mem, dt=None, granularity=16):
     B = [2 * i + 1 for i in range(n)]
     for j in B:
         qc.u(th[j], ph[j], 0.0, j)
-    used = 0.0
-    if t_mem > 0:
-        if dt:
-            samples = int(round(t_mem / dt / granularity)) * granularity
-            used = samples * dt
-            if samples > 0:
-                for j in B:
-                    qc.delay(samples, j, unit="dt")
-        else:
-            used = t_mem
-            for j in B:
-                qc.delay(t_mem, j, unit="s")
+    used = _delay(qc, B, t_mem, dt, granularity)
+    if extra_z is not None:
+        for i, j in enumerate(B):
+            if extra_z[i] != 0:
+                qc.rz(float(extra_z[i]), j)
     qc.barrier()
     for j in A:
         qc.u(th[j], ph[j], 0.0, j)
@@ -221,6 +237,46 @@ def build_circuit(n, t_mem, dt=None, granularity=16):
         qc.measure(A[i], ca[i])
         qc.measure(B[i], cb[i])
     return qc, used
+
+
+def build_ramsey(n, t_mem, dt=None, granularity=16, extra_z=None):
+    """Phase calibration of the stored qubits in the same setting as the experiment: each B_i is prepared in |+> with
+    the same U gate, waits t_mem while every A_i idles in |0> (as in the experiment), then is measured in the basis
+    cos(beta_i) X + sin(beta_i) Y (parameter mb[i]; beta = 0 for X, pi/2 for Y). extra_z as in build_circuit (used here
+    only to inject a known phase in simulation tests). Classical register 'b' holds the B bits."""
+    from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
+    from qiskit.circuit import ParameterVector
+    qr = QuantumRegister(2 * n, "q")
+    cb = ClassicalRegister(n, "b")
+    qc = QuantumCircuit(qr, cb, name=f"ramsey_{t_mem * 1e6:g}us")
+    mb = ParameterVector("mb", n)
+    B = [2 * i + 1 for i in range(n)]
+    for j in B:
+        qc.u(np.pi / 2, 0.0, 0.0, j)
+    used = _delay(qc, B, t_mem, dt, granularity)
+    if extra_z is not None:
+        for i, j in enumerate(B):
+            if extra_z[i] != 0:
+                qc.rz(float(extra_z[i]), j)
+    qc.barrier()
+    for i, j in enumerate(B):
+        qc.rz(-mb[i], j)
+        qc.h(j)
+        qc.measure(j, cb[i])
+    return qc, used
+
+
+def ramsey_phases(bits_x, bits_y):
+    """bits_*: (shots, n) bools from the X and Y settings. Returns <X>, <Y>, phase = atan2(<Y>, <X>) (the RZ angle the
+    stored qubit picked up), contrast = sqrt(<X>^2 + <Y>^2), and the standard error of the phase."""
+    ex = 1 - 2 * bits_x.mean(0)
+    ey = 1 - 2 * bits_y.mean(0)
+    S = bits_x.shape[0]
+    ph = np.arctan2(ey, ex)
+    c = np.hypot(ex, ey)
+    se = np.sqrt(np.clip(1 - ex ** 2, 0, None) * ey ** 2 + np.clip(1 - ey ** 2, 0, None) * ex ** 2) / np.sqrt(S) / \
+        np.maximum(c ** 2, 1e-9)
+    return ex, ey, ph, c, se
 
 
 def physical_layout(pairs):

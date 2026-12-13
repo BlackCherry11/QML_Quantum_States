@@ -59,3 +59,40 @@ def test_model_signal_decays_with_storage():
     s0 = ir.predicted_signal(ir.model(pairs, 0.0), P, a)
     s1 = ir.predicted_signal(ir.model(pairs, 150e-6), P, a)
     assert np.all(s0 > s1) and np.all(s0 < a * a) and np.all(s1 > 0)
+
+
+def test_ramsey_reads_injected_phase_and_correction_cancels_it():
+    """Noiseless: a known RZ on the stored qubits is read back by the Ramsey circuit with the right sign, and the
+    corrected Bell circuit (RZ(-phase) after the delay) gives back the clean learner signal."""
+    from qiskit_aer.primitives import SamplerV2
+    n = 2
+    inj = np.array([0.9, -2.1])
+    qc, _ = ir.build_ramsey(n, 0.0, extra_z=inj)
+    vals = np.array([[0.0, 0.0], [np.pi / 2, np.pi / 2]])  # X setting, Y setting (parameter order mb[0], mb[1])
+    res = SamplerV2(seed=5).run([(qc, vals, 20000)]).result()[0]
+    bits = res.data.b.to_bool_array(order="little")  # (2, shots, n)
+    _, _, ph, c, se = ir.ramsey_phases(bits[0], bits[1])
+    assert np.allclose(np.angle(np.exp(1j * (ph - inj))), 0, atol=0.05)
+    assert np.all(c > 0.95)
+
+    rng = np.random.default_rng(4)
+    T, N = 40, 300
+    P = np.tile(np.array([[1, 2]]), (T, 1))
+    a = np.full(T, 0.95)
+    for z, expect in ((inj, np.cos(inj).prod()), (inj - ph, 1.0)):  # uncorrected, corrected
+        qc, _ = ir.build_circuit(n, 0.0, extra_z=z)
+        bA, sA = ir.sample_product_states(P, a, N, rng)
+        bB, sB = ir.sample_product_states(P, a, N, rng)
+        thA, phA = ir.angles(bA, sA)
+        thB, phB = ir.angles(bB, sB)
+        r = SamplerV2(seed=6).run([(qc, ir.binding_array(qc, n, thA, phA, thB, phB), 1)]).result()[0]
+        u = r.data.a.to_bool_array(order="little").reshape(T, N, n).astype(np.int8)
+        w = r.data.b.to_bool_array(order="little").reshape(T, N, n).astype(np.int8)
+        assert abs(ir.v_values(P, u, w).mean() - 0.95 ** 2 * expect) < 0.03
+        pred = ir.predicted_signal(ir.model([_ideal_pair()] * n, 0.0, phases=z), P[:1], a[:1])[0]
+        assert abs(pred - 0.95 ** 2 * np.cos(z).prod()) < 1e-6
+
+
+def _ideal_pair():
+    q = ir.QubitCal(0, 0.0, 0.0, 0.0, 1.0, 1.0)
+    return ir.PairCal(q, q, 0.0, 1e-9, 1e-9, "cz")
