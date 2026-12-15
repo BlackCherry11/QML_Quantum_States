@@ -1,0 +1,7 @@
+pool 8 qubits, residual detuning sigma 2606 Hz, excess factor 2.32 (5 s)
+calibrated none                   CZ   0  8 draws  3 s
+calibrated dual_rail              CZ   2  52 draws  5 s
+calibrated retrained_k1m1         CZ   6  52 draws  5 s
+excess     none                   CZ   0  8 draws  3 s
+excess     dual_rail              CZ   2  52 draws  5 s
+excess     retrained_k1m1         CZ   6  52 draws  5 s

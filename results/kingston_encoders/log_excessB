@@ -1,0 +1,2 @@
+pool 8 qubits, residual detuning sigma 2606 Hz, excess factor 2.32 (5 s)
+excess     one_hot                CZ  24  400 draws  437 s
