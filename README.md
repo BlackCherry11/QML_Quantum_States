@@ -124,3 +124,24 @@ python experiments/run_hardware_sweep.py --procs 4
 python experiments/real_chip_pairs.py
 python experiments/analyze_hardware.py
 ```
+
+## States from physical spin chains
+
+See `docs/physical_states_results.md`. The same learners run on states from small physical experiments instead of the
+synthetic random-Pauli states: ground states of transverse-field Ising and disordered XXZ chains, and states after a
+quench of a chaotic Ising chain. Task A (which of two equal-weight Pauli strings is a strong correlation of the state):
+the two-copy learner needs 2 to 11 copies up to n = 10, against 2^n-like growth for Clifford shadows (270 to 560x more at
+n = 10). Its lead over Pauli shadows is exponential on ground states (high-weight correlations) and a constant ~5x after a
+short quench (local correlations). Kingston gate and readout noise costs 1.1 to 1.4x; storage time and T1 memory noise
+hurt most on the high-weight correlators. Task B (area-law ground state or volume-law thermalized state, from the
+half-chain swap test): about 4 copies for the two-copy learner up to 14 qubits, against 35 to 148 for noiseless
+randomized measurements.
+
+![task A](results/physical/taskA_copies_vs_n.png)
+
+```
+python experiments/run_physical.py --task A --seeds 3
+python experiments/run_physical.py --task B --seeds 3
+python experiments/physical_state_stats.py
+python experiments/analyze_physical.py
+```
