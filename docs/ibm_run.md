@@ -350,3 +350,11 @@ experiments/ibm_predictions_plot.py  the multi-chip prediction figure
 tests/test_ibm_run.py            preparation ensemble = rho, noiseless circuit gives the clean learner, model sanity
 results/ibm_run/                 predictions for 4 chips, dry run on fake Boston
 ```
+
+## Update 2026-12-15: what the 2x extra loss is
+
+`docs/noise_gap.md` analyses every run above with no new QPU time. The extra loss is not crosstalk, readout crosstalk,
+drift or leakage. It is an isotropic error of about 3% (Kingston) and 4% (Fez) per pair, local to each pair, steady for
+hours and absent from the reported calibration: a gate error about 13x the reported CZ error, or qubits starting in |1>
+about 0.8-1% of the time. Bootstrap error bars for the numbers on this page are in `results/ibm_run/bootstrap/`. The
+next hardware batch (readout calibration with herald, full crosstalk, scaling repeat) is in `docs/runbook_330s.md`.
