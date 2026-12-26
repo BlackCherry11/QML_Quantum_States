@@ -59,6 +59,25 @@ The script submits the six jobs one after the other and waits for each (it polls
 Everything lands in `runs/bundle_<UTC time>/` (one folder per step, with `config.json`, `pairs.json`, tasks, bits and the
 analysis). Send that folder back as a zip; it holds no credentials.
 
+## If it stops partway
+
+Run it again with `OUT` set to the bundle folder it printed at the start:
+
+```bash
+OUT=runs/bundle_<UTC time> bash experiments/run_bundle_330s.sh ibm_kingston run
+```
+
+A step whose job IBM accepted is never submitted again: finished steps are skipped and running ones are waited for. This
+also holds after Ctrl-C, a closed terminal or a restart (set the two environment variables again first). Without `OUT` the
+script starts a new bundle and spends the QPU time again.
+
+- If it stopped *while submitting* because the connection dropped, look at the jobs page on quantum.cloud.ibm.com first.
+  If a new job is listed there although the script has no job id for it, going on would run that step twice.
+- If the storage run (step 3) was not submitted yet and the phase calibration is more than 30 min old, resuming measures
+  the phases again (~10 s).
+- If a job failed on IBM's side, the script stops, renames its folder to `failed_*`, and submits that step again on resume.
+- If only an analysis fails, the data are already in the step's `bits.npz`. Steps 3-6 then go on with a warning.
+
 ## What each step answers
 
 - **1-3 storage (quantum memory).** Repeats the best Kingston result (70% crossing with Clifford shadows at 132 us,
@@ -84,5 +103,5 @@ analysis). Send that folder back as a zip; it holds no credentials.
 - `Host not in allowlist` / TLS errors: the machine needs access to `quantum.cloud.ibm.com`, `iam.cloud.ibm.com` and
   `*.cloud-object-storage.appdomain.cloud`.
 - `instance not found`: pass the CRN, not the instance name.
-- A job fails or is cancelled: its folder stays without `bits.npz`; re-run just that step.
+- A job fails or is cancelled, or the script stops: see "If it stops partway".
 - Quota: the Open Plan window rolls over 28 days; the six steps need ~5.5 min of the 10.

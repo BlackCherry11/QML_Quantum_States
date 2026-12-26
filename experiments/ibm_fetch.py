@@ -17,9 +17,13 @@ from qmem import ibm_run as ir  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("run_dir")
+    ap.add_argument("run_dir", nargs="?")
+    ap.add_argument("--fetch", metavar="RUN_DIR", help="same as RUN_DIR, as in the other scripts")
     ap.add_argument("--instance", default=None)
     args = ap.parse_args()
+    args.run_dir = args.run_dir or args.fetch
+    if args.run_dir is None:
+        ap.error("give RUN_DIR")
     cfg = json.load(open(os.path.join(args.run_dir, "config.json")))
     from qiskit_ibm_runtime import QiskitRuntimeService
     kw = {}
