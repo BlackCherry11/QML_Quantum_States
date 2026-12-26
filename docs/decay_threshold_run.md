@@ -55,6 +55,9 @@ r(0) = -0.08 / -0.18 / -0.29. Single-copy Clifford shadows need 416 copies at n 
 from the product by more than 3 standard errors at two or more settings; a loss to 416 copies at gamma = 0.35 or a win at
 0.6 with the flag ignored; more than 416 copies at gamma = 0.6 with the flag used. **Inconclusive** if r(0) is below -0.5.
 
+Added before submission: today's heralded readout puts the wrong-start rate near 0.06%, so the third column (3% per CZ) is now
+the expected one. The control without decay gates measures what the two extra CZ cost.
+
 ## Limits
 
 - The decay is applied by gates, not suffered in storage. This tests the rule, not the chip's own memory.

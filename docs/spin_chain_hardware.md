@@ -21,6 +21,10 @@ With Kingston's reported errors plus the 0.8% wrong-start error, the two-copy le
 at n = 8 on both ground-state families. If the extra loss of December came from the CZ gates instead (about 3% per pair), the
 dimer states would be out of reach.
 
+The heralded readout of 2026-12-26 found only about 0.06% of qubits starting in |1>, so the extra loss does point to the gates. That
+makes the pessimistic case the likely one: at n = 8 the predicted two-copy signal falls to 0.17 (Ising) and 0.04 (dimer), and the
+Ising cost rises to 47 / 338 copies.
+
 ## But the advantage is not over every single-copy learner
 
 Copies for 70% / 90% at n = 8 (24 states, 100 queries each, one seed). The two-copy column has the chip noise. The single-copy columns are noiseless.
