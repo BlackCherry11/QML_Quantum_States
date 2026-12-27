@@ -81,6 +81,7 @@ def main():
     ap.add_argument("--seed", type=int, default=2028)
     ap.add_argument("--init", type=float, default=0.0, help="simulation: chance per qubit to start in |1>")
     ap.add_argument("--extra-cz", type=float, default=0.0, help="simulation: extra error per CZ")
+    ap.add_argument("--excess", default=None, help="json with measured extra error per coupler, for the qubit choice")
     ap.add_argument("--run", default=None, help="prepared run folder")
     ap.add_argument("--submit", action="store_true")
     ap.add_argument("--fetch", action="store_true")
@@ -143,7 +144,7 @@ def main():
         raise SystemExit("give --backend or --fake (or --run with --submit / --fetch)")
     backend, _ = get_backend(a)
     blocks = parse_blocks(a.blocks)
-    triples, weights = dr.select_triples(backend)
+    triples, weights = dr.select_triples(backend, excess=json.load(open(a.excess)) if a.excess else None)
     rng = np.random.default_rng(a.seed)
     ds = dr.make_design(rng, blocks)
     ctl = control_design(rng, a.control_rows)
@@ -151,7 +152,7 @@ def main():
     stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     cfg = dict(backend=backend.name, fake=a.fake, triples=triples, weights=weights, blocks=blocks, gammas=dr.GAMMAS,
                sites=dr.SITES, rows_per_pub=a.rows_per_pub, seed=a.seed, created_utc=stamp, init=a.init,
-               extra_cz=a.extra_cz)
+               extra_cz=a.extra_cz, excess=a.excess)
     pubs, circs = make_pubs(backend, triples, ds, cfg)
     cfg["est_qpu_s"] = estimate(backend, circs, pubs, estimate_qpu_seconds)
     print(f"backend {backend.name}, lines A-B-E: {triples}\n{len(ds['gi'])} + {a.control_rows} executions, "

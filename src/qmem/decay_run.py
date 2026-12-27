@@ -38,9 +38,11 @@ def flagged_rate(gamma):
 
 # ------------------------------------------------------------------------------------------------ qubits, circuit
 
-def select_triples(backend, m=SITES):
+def select_triples(backend, m=SITES, excess=None):
     """m lines A - B - E, best first by expected error weight (2 CZ on B-E, 1 on A-B, three readouts, about 0.5 us of
-    decoherence), no qubit of one line next to a qubit of another."""
+    decoherence), no qubit of one line next to a qubit of another. excess: measured error per CZ above the reported one,
+    {"default": x, "couplers": {"a-b": y}} with a < b, added to the reported errors;
+    optional "exclude": qubits not to use."""
     qc, ec = line_cost(backend)
     nb = {}
     for a, b in backend.coupling_map.get_edges():
@@ -49,6 +51,9 @@ def select_triples(backend, m=SITES):
 
     def wq(q, bits):
         return 2 * bits * qc[q]["ro"] + 0.25e-6 * (1 / qc[q]["t1"] + 1 / qc[q]["t2"]) + 4 * qc[q]["sx"]
+    if excess:
+        ec = {(a, b): e + excess["couplers"].get(f"{min(a, b)}-{max(a, b)}", excess["default"])
+              for (a, b), e in ec.items() if not {a, b} & set(excess.get("exclude", ()))}
     cand = []
     for (a, b), e in ec.items():
         for x in nb[b]:

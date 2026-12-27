@@ -24,7 +24,9 @@ States are the product-state ensemble of rho = (I + aP)/2^n, a = +-0.95, as in t
 - gamma = 0, 0.2, 0.35, 0.5, 0.6, 0.7: parameters of one circuit, all rows in random order.
 - Per gamma: n = 8, 150 tasks x 512 snapshots; n = 4, 200 x 128; n = 2, 200 x 64. In all 556,800 single shots.
 - Control: 8,000 shots of the same circuit without the decay gates.
-- Qubits: `decay_run.select_triples` on the calibration at preparation time (lowest expected error, no two lines adjacent).
+- Qubits: `decay_run.select_triples` on the calibration at preparation time (lowest expected error, no two lines adjacent),
+  adding the extra error measured per coupler in the scaling run of 2026-12-26 (`results/decay_run/coupler_excess_20261226.json`;
+  couplers it did not measure get its mean, 3.2%) and leaving out qubits whose measured readout error was above 2.5%. This rule was changed before submission, when those numbers arrived.
 - Learner: likelihood ratio between the two candidate Paulis. The per-site tables it needs come from other tasks only
   (two folds). The same shots are decoded twice, ignoring E and using E.
 - r(gamma) comes from known-answer shots (A and B prepared in the same basis), 95% intervals by bootstrap.
@@ -38,13 +40,13 @@ plus 3% error per CZ). The last two bracket the unexplained loss of the 2026-12-
 | gamma | r - r(0) | n = 8 copies for 70%, flag ignored | n = 8, flag used |
 |---|---|---|---|
 | 0 | 0 | 2 / 3 / 6 | 2 / 3 / 5 |
-| 0.2 | -0.32 | 9 / 15 / 26 | 3 / 4 / 8 |
-| 0.35 | -0.62 | 43 / 75 / 185 | 5 / 6 / 13 |
-| 0.5 | -1.00 | 205 / 285 / 587 | 7 / 12 / 22 |
-| 0.6 | -1.32 | 808 / >1024 / >1024 | 15 / 20 / 36 |
-| 0.7 | -1.74 | >1024 | 22 / 33 / 62 |
+| 0.2 | -0.32 | 11 / 15 / 26 | 3 / 4 / 7 |
+| 0.35 | -0.62 | 46 / 99 / 223 | 5 / 7 / 13 |
+| 0.5 | -1.00 | 225 / 431 / >1024 | 8 / 13 / 23 |
+| 0.6 | -1.32 | 897 / >1024 / >1024 | 16 / 21 / 42 |
+| 0.7 | -1.74 | >1024 | 24 / 38 / 70 |
 
-r(0) = -0.08 / -0.18 / -0.29. Single-copy Clifford shadows need 416 copies at n = 8 and 26 at n = 4 (noiseless simulation).
+r(0) = -0.10 / -0.20 / -0.32. Single-copy Clifford shadows need 416 copies at n = 8 and 26 at n = 4 (noiseless simulation).
 
 1. The slope of r(gamma) - r(0) against log2(1 - gamma) is 1.
 2. The learner's signal at n = 8 equals the product of the per-site contrasts.
