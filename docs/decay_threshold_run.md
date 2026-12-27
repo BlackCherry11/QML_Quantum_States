@@ -126,3 +126,30 @@ Two items, about 6 of the expected 20 minutes. Keep every job near 40 s of circu
 
 Before either: calibrate the realised gamma per site with single-copy shots, which costs a few seconds and tests the explanation in
 point 1.
+
+## Follow-up: growth with size (fixed 2026-12-27, before submission)
+
+**Question.** The first run compares learners at n = 8 only. The claim is about growth with n: does the flagged two-copy learner keep growing slowly
+when half the energy is lost, up to 16 qubits, where a single-copy learner needs about 97,000 copies?
+
+**Design.** 16 separate A-B-E lines on ibm_kingston (48 qubits, chosen as before). gamma = 0.2 and 0.5. Tasks of n = 16, 8 (60 per gamma, 512 snapshots),
+4 (60, 128) and 2 (64, 64), all from the same circuit. Flag ignored and flag used come from the same shots. The job is sent twice with different random
+tasks (seeds 2041 and 2042), 27 s of circuits each, about 65 s billed in total. Each job is a full experiment alone; a failed one is not replaced.
+2,000 extra shots per job prepare the helper directly in |0> or |1>, to measure its readout error. That separates a decay
+weaker than set from a helper that misses decays, the two readings of the 3% slope deficit.
+
+**Predicted copies for 70%** (both jobs together, same three noise levels; `results/decay_run/kingston_20261227_size/prediction.json`). ">1024" means not reached.
+
+| gamma, flag | n = 2 | n = 4 | n = 8 | n = 16 |
+|---|---|---|---|---|
+| 0.2, ignored | 2.2 / 2.6 / 3.0 | 3.6 / 4.9 / 7.6 | 13 / 21 / 40 | 130 / 417 / 783 |
+| 0.2, used | 2 / 2 / 2 | 2.6 / 3.1 / 3.9 | 3.4 / 4.7 / 8.8 | 7.4 / 17 / 50 |
+| 0.5, ignored | 6.7 / 7.3 / 7.9 | 24 / 28 / 34 | 458 / 649 / 1020 | >1024 at all three |
+| 0.5, used | 2 / 2 / 2 | 3.4 / 4.0 / 5.3 | 8.2 / 12 / 25 | 62 / 176 / 591 |
+| single copy (simulated, noiseless, likelihood decoder) | 7.5 | 25 | 380 | about 97,000 |
+
+**What would count against the claim.**
+1. At gamma = 0.5 with the flag, n = 16 not reached with 1,024 copies.
+2. At gamma = 0.5 without the flag, n = 16 reached with 1,024 copies: the theorem's loss of advantage would then be wrong here.
+3. At gamma = 0.2, n = 16 without the flag not reached with 1,024.
+4. For the deficit: if the realised gamma, corrected for helper readout, equals the set value within its error, a weaker decay is not the cause.

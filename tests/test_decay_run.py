@@ -89,3 +89,27 @@ def test_block_view_roundtrip(n):
     P = d["P0"]
     assert ((bA == np.where(P > 0, P, 3)[:, None, :])).all()
     assert (bA == dr.block_view(d, d["sA"], d["bB"], d["bB"], 0, 1, n, 8, 4)[1]).all()
+
+
+def test_helper_calibration():
+    """Two sites, noiseless circuits plus injected helper readout errors: the realised decay comes back corrected."""
+    from qiskit_aer.primitives import SamplerV2
+    b = _ideal_backend()
+    triples, _ = dr.select_triples(b, 2)
+    rng = np.random.default_rng(5)
+    rows, gammas = 3000, (0.2, 0.5)
+    ctl = dict(bA=rng.integers(1, 4, (rows, 2)), sA=rng.integers(0, 2, (rows, 2)), gi=np.arange(rows) % 2)
+    ctl.update(bB=ctl["bA"], sB=rng.integers(0, 2, (rows, 2)))
+    qc = dr.transpile_for(b, dr.build_circuit(2, "helper"), triples)
+    r = SamplerV2(seed=1).run([(qc, dr.bindings(qc, ctl, (0.0, 1.0)), 1)]).result()[0]
+    ce = r.data.e.to_bool_array(order="little").reshape(-1, 2).astype(np.int8)
+    assert (ce == ctl["gi"][:, None]).all()            # helper prepared in |0> / |1> as asked
+    d = {k: rng.integers(0, 2, (60000, 2)) for k in ("sB", "gi")}
+    d.update(bB=rng.integers(1, 4, (60000, 2)), gi=d["gi"][:, 0])
+    true = np.array(gammas)[d["gi"]][:, None] * (d["sB"] == 1) * (d["bB"] == 3)
+    e = (rng.random(true.shape) < true).astype(int)
+    miss = lambda x: np.where(x == 1, rng.random(x.shape) > 0.05, rng.random(x.shape) < 0.01).astype(int)  # noqa: E731
+    cd = dict(gi=np.arange(40000) % 2)
+    g, p10, p01 = dr.realised_decay(d, miss(e), cd, miss(np.repeat(cd["gi"][:, None], 2, 1)), gammas)
+    assert np.allclose(g, np.array(gammas)[:, None], atol=0.03)
+    assert np.allclose(p10, 0.01, atol=0.004) and np.allclose(p01, 0.05, atol=0.008)
