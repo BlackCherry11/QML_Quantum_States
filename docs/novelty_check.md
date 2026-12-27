@@ -4,7 +4,7 @@ Checked December 2026 against the literature on quantum-memory learning, erasure
 amplitude-damping codes and learned or variational error correction.
 
 **Bottom line.** The new part is the extension to energy-relaxation and flagged (encoded) memories, with proofs
-(`docs/threshold_theorem.md` on `exp/threshold-proof`). As far as we found, nobody has studied energy relaxation on a
+(`docs/threshold_theorem.md`). As far as we found, nobody has studied energy relaxation on a
 learner's quantum memory, or used erasure flags to protect it. The codes are not new (dual-rail and one-hot are
 known), training codes against amplitude damping is an established method, and the geometric-mean rule for Bell
 sampling under Pauli noise is already in Chen et al. Frame the work as a learning-theory

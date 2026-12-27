@@ -1,8 +1,23 @@
 # QML_Quantum_States
 
 Simulating the quantum-memory learning advantage of Huang, Broughton et al., "Quantum advantage in
-learning from experiments", Science 376, 1182 (2022) (arXiv:2112.00778), as a base for later
-noise, limited-memory and hardware studies. See `docs/literature_review.md` for background and next steps.
+learning from experiments", Science 376, 1182 (2022) (arXiv:2112.00778), and studying how it survives a noisy memory: in
+simulation, in a proof, and on IBM quantum computers. See `docs/literature_review.md` for background.
+
+## Studies
+
+| Study | Main result | Write-up |
+|---|---|---|
+| Reproduction | two copies for 70% at any n, against about 1.5 x 2^n for Clifford shadows | below |
+| Energy decay (T1) of the stored copy | the advantage survives a decay probability of about 0.5 | `docs/noise_results.md` |
+| Threshold theorem | the learner keeps its exponential advantage exactly when the per-qubit rate is above -1 | `docs/threshold_theorem.md`, `docs/theorem_section.pdf` |
+| Trained encoders | raise the threshold from 0.5 to 0.76 at n = 10, with free gates | `docs/encoder_results.md`, `docs/novelty_check.md` |
+| IBM gate, readout and idle errors | today's error rates allow the advantage up to n = 48 in the model | `docs/hardware_noise_results.md` |
+| Runs on ibm_kingston and ibm_fez | the advantage shows on 96 physical qubits and lasts 109 to 132 us of storage | `docs/ibm_run.md`, `docs/kingston_20261226.md` |
+| Extra loss on the chips | about 3 to 4% per pair beyond the calibration, not crosstalk; probably the gates | `docs/noise_gap.md`, `docs/kingston_20261226.md` |
+| Encoders under Kingston noise | none is worth running on today's chip | `docs/kingston_encoders.md` |
+| Decay threshold on ibm_kingston | the chip follows the theorem's rule to about 3% | `docs/decay_threshold_run.md` |
+| Spin-chain states | large gain over shadow methods, but none over a single-copy learner that knows the model | `docs/physical_states_results.md`, `docs/spin_chain_hardware.md` |
 
 ## Task
 
@@ -76,16 +91,21 @@ src/qmem/protocols.py   measurement protocols, including NoisyBellTwoCopy (memor
 src/qmem/noise.py       single-qubit memory channels as Pauli-transfer matrices (amplitude damping, T1/T2, twirl)
 src/qmem/learner.py     features and trainable decoder (swap in other decoders here)
 src/qmem/sweep.py       accuracy curves and copies-needed
-experiments/            run_sweep.py, analyze.py
+src/qmem/encoding.py, encoder_sweep.py, train_jax.py    trained encoders for the stored copy
+src/qmem/hardware.py, kingston_encoders.py              IBM error model, encoders under it
+src/qmem/ibm_run.py, noise_gap.py, decay_run.py         circuits and analysis of the IBM runs
+src/qmem/physical.py, chain_run.py                      spin-chain states, in simulation and as chip circuits
+experiments/            one script per sweep, IBM job, analysis or figure
 tests/                  validation against exact simulation
-results/                csv files and plots
-docs/                   literature review
+results/                csv files, plots and raw IBM data
+docs/                   one write-up per study
 ```
 
 ## Run
 
 ```
 pip install -e ".[test]" pandas
+pip install jax qiskit qiskit-aer qiskit-ibm-runtime   # encoder training, IBM runs and their tests
 python experiments/run_sweep.py      # about 40 s on 4 cores
 python experiments/analyze.py
 python experiments/run_noise_sweep.py   # about 45 min on 4 cores
@@ -125,7 +145,7 @@ python experiments/real_chip_pairs.py
 python experiments/analyze_hardware.py
 ```
 
-## IBM hardware run (first run: ibm_kingston, 2026-12-13)
+## IBM hardware runs (ibm_kingston and ibm_fez, December 2026)
 
 See `docs/ibm_run.md`. The experiment uses n = 4 on the 4 best couplers of an IBM Heron chip, with the stored copy waiting
 0 to 300 us. It takes 300 tasks x 64 Bell snapshots per storage time, one shot per random preparation, and 13 PUBs in one
@@ -142,7 +162,11 @@ crossing from below 25 us to 50 to 75 us. One stored qubit with a beating Ramsey
 correcting them moved the 70% crossing to 129 us. A no-storage scaling run reached n = 48 (96 physical qubits): 70%
 accuracy with 91 copies, where single-copy learners need about 10^14. The measured per-qubit rate is -0.13 (model -0.07). A repeat on ibm_fez gives -0.18 (model -0.09), with 70% at
 n = 32 for 39 copies.
-See `docs/ibm_run.md`.
+
+A second sitting on ibm_kingston on 26 December repeated this: storage crossing at 109 us (95% CI 103 to 117), and 70% at
+n = 48 with 126 copies (95 to 180). See `docs/kingston_20261226.md`. Both chips lose signal about twice as fast as their
+calibrations predict. The extra loss is a stable property of each coupler, not crosstalk or initialisation; readout explains
+part of it and the rest points to the gates (`docs/noise_gap.md`).
 
 ![predicted copies vs storage time](results/ibm_run/predictions/predicted_copies_vs_tmem.png)
 
@@ -153,6 +177,16 @@ python experiments/ibm_submit.py --backend <name> --submit       # the real run
 python experiments/ibm_fetch.py runs/<run folder>
 python experiments/ibm_analyze.py runs/<run folder>
 ```
+
+## Energy-decay threshold on the chip
+
+See `docs/decay_threshold_run.md`. Energy decay of known strength was applied to the stored copy with gates, with the predictions
+fixed before the run. At n = 8 the per-qubit rate follows the theorem's log2(1 - gamma) with slope 0.971 (0.966 to 0.975); the 3%
+gap is not explained. The two-copy learner wins at gamma = 0.35 (85 copies, against about 380 for simulated single-copy
+shadows) and fails at 0.6. If each decay is flagged, 34 copies are enough at gamma = 0.7. The crossing near 0.5 is
+bracketed, not pinned down.
+
+![decay threshold](results/decay_run/kingston_20261227/decay_threshold.png)
 
 ## States from physical spin chains
 
@@ -165,6 +199,10 @@ short quench (local correlations). Kingston gate and readout noise costs 1.1 to 
 hurt most on the high-weight correlators. Task B (area-law ground state or volume-law thermalized state, from the
 half-chain swap test): about 4 copies for the two-copy learner up to 14 qubits, against 35 to 148 for noiseless
 randomized measurements.
+
+These gains are over shadow methods that are told nothing about the state. In a later check at n = 8, a single-copy learner that
+knows the family and its parameters needed 22 to 28 copies for 90%, against 29 to 127 for the two-copy learner with chip noise.
+So this is not an advantage over every single-copy learner (`docs/spin_chain_hardware.md`).
 
 ![task A](results/physical/taskA_copies_vs_n.png)
 

@@ -1,6 +1,7 @@
 # Two-copy learning on states from physical spin chains
 
-Branch `exp/physical-states` (off `exp/hardware-noise`). Simulation only, no QPU time.
+Simulation only, no QPU time. The comparison here is with shadow methods that are told nothing about the state. A single-copy
+learner that knows the family closes the gap, see `docs/spin_chain_hardware.md`.
 
 ## Why this study
 
