@@ -1,0 +1,10 @@
+storage channel: T1 331 us, T2* 338 us
+t    50 us  k1m1: hand -0.3721  retrained -0.3010
+t    50 us  k2m1: hand -0.2779  retrained -0.2756
+t    50 us  k2m2: hand -0.2586  retrained -0.2563
+t   100 us  k1m1: hand -0.7443  retrained -0.6084
+t   100 us  k2m1: hand -0.5500  retrained -0.5433
+t   100 us  k2m2: hand -0.5173  retrained -0.5077
+t   150 us  k1m1: hand -1.1164  retrained -0.9188
+t   150 us  k2m1: hand -0.8163  retrained -0.8015
+t   150 us  k2m2: hand -0.7759  retrained -0.7519

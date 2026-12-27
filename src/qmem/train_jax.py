@@ -25,14 +25,16 @@ def _herm(theta, d):
     return H + jnp.triu(H, 1).conj().T
 
 
-def make_loss(gamma, k, m, flags=True, p_gate=0.0):
+def make_loss(gamma, k, m, flags=True, p_gate=0.0, kraus=None):
+    """kraus: optional Kraus list on all k + m qubits that replaces amplitude damping(gamma) as the storage channel
+    (e.g. T1 + dephasing per qubit, qmem.kingston_encoders)."""
     q = k + m
     d, da = 2 ** q, 2 ** m
     S = np.stack(pauli_strings(k))
     anc0 = np.zeros((da, da))
     anc0[0, 0] = 1
     inp = jnp.asarray(np.stack([np.kron(s, anc0) for s in S]))
-    Ks = jnp.asarray(np.stack(ad_all_qubits(q, gamma)))
+    Ks = jnp.asarray(np.stack(ad_all_qubits(q, gamma) if kraus is None else kraus))
     Sj = jnp.asarray(S)
     Dk = jnp.asarray(np.stack(depolarizing_all_qubits(q, p_gate))) if p_gate > 0 else None
 
@@ -62,10 +64,12 @@ def make_loss(gamma, k, m, flags=True, p_gate=0.0):
     return jax.jit(jax.value_and_grad(loss)), n
 
 
-def train(gamma, k, m, restarts=6, seed=0, maxiter=2000, init=None, flags=True, p_gate=0.0):
+def train(gamma, k, m, restarts=6, seed=0, maxiter=2000, init=None, flags=True, p_gate=0.0, kraus=None):
+    """Returns (instrument, params, restart rates). With kraus given, the returned instrument is still built with
+    amplitude damping(gamma); use the params with qmem.kingston_encoders to evaluate under the real channel."""
     from scipy.optimize import minimize
 
-    vg, n = make_loss(gamma, k, m, flags, p_gate)
+    vg, n = make_loss(gamma, k, m, flags, p_gate, kraus)
     rng = np.random.default_rng(seed)
 
     def f(th):

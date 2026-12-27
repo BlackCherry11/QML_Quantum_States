@@ -1,0 +1,354 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\KL}{\mathrm{KL}}
+
+\title{Two-copy learning with a noisy quantum memory:\\ a threshold theorem for non-unital and flagged memories}
+\author{Sai Raghavendra Kunchala \and Edwin Joseph Jayan}
+\date{15 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the task of Huang et al.\ (2022), a learner that stores one copy of an unknown state and measures it jointly with a
+fresh copy needs exponentially fewer copies than any single-copy learner. We ask when this advantage survives noise on
+the stored copy. For Pauli memory noise, Chen et al.\ (2026) showed that Bell sampling keeps the advantage exactly when the
+geometric mean of the squared Pauli eigenvalues of the noise exceeds $1/4$ per qubit. We extend this rule, with matching
+upper and lower bounds, to memories that are non-unital (energy relaxation, $T_1$) and to encoded memories that return a
+classical flag (erasure codes such as dual-rail). The extra information channels that non-unital and flagged memories open
+never carry an exponential advantage. For a fixed memory channel, no non-adaptive pair measurement beats Bell sampling on
+Pauli memories, nor on erasure-then-Pauli memories, which include dual-rail and one-hot codes with equal dephasing. We
+give closed forms for thermal relaxation, for dephased erasure codes, and for coherent phase errors, including the
+conditions under which an erasure code helps at all.
+\end{abstract}
+
+\section{Setting}
+
+\paragraph{Task.} Let $\rho_P=(I+aP)/2^n$, where $P$ is a uniformly random non-identity $n$-qubit Pauli and
+$a\in\{\pm a_0\}$ with $a_0\in(0,1]$ known and the sign unknown. After collecting its data, the learner is given an
+unordered pair $\{Q_1,Q_2\}$, one element of which is $P$ and the other a uniformly random different non-identity Pauli,
+and must say which one is $P$. $N_\alpha(n)$ is the smallest number of copies of $\rho_P$ that gives average accuracy
+$\alpha\in(1/2,1)$. This is the task of Huang et al.~\cite{huang2022}.
+
+\paragraph{Single-copy baseline.} Clifford classical shadows solve the task with $O(2^n)$ copies~\cite{hkp2020}.
+Conversely, every single-copy learner needs $2^{(1-o(1))n}$ copies (for adaptive learners
+see~\cite{huang2022,chen2021,chengongye2024}; Proposition~\ref{prop:single} below gives the short non-adaptive proof we use).
+
+\paragraph{Memory.} The $n$ qubits are split into $n/k$ blocks of $k$. In each round one copy is stored, and each block
+goes through the same \emph{flagged instrument} $\{\N_f\}_{f\in F}$: completely positive maps on $k$ qubits with
+$\sum_f\N_f$ trace preserving. This covers an encoder, noise on every physical qubit, a decoder and the measurement of
+the decoder's ancillas, whose outcome $f$ (the flag) the learner sees. $|F|=1$ is a plain channel. Its transfer tables
+are
+\[
+T_f[i,j]=2^{-k}\tr\bigl(\sigma_i\,\N_f(\sigma_j)\bigr),\qquad \textstyle\sum_f T_f[0,0]=1,
+\]
+over the $4^k$ Pauli strings $\sigma_i$ of a block (index $0$ is the identity). Write $p_f=T_f[0,0]$; flags with $p_f=0$
+are dropped.
+
+\paragraph{Bell learner.} One round uses two copies: the stored block outputs and a fresh copy are measured in the Bell
+basis $\{|\beta_b\rangle\}$, the joint eigenbasis of all $Q\otimes Q$, with eigenvalues $s_Q(b)=\pm1$. The round returns
+$(f,b)$, where $f$ is the vector of block flags.
+
+\begin{definition}[letter factors and rates]
+For a block Pauli $Q$,
+\[
+\mu(Q)=\sum_f\frac{T_f[Q,Q]^2}{p_f},\qquad
+\alpha(Q)=\sum_f\frac{T_f[0,Q]^2}{p_f},
+\]
+\[
+\beta(Q)=\sum_f\frac{T_f[Q,0]^2}{p_f},\qquad
+\xi(Q)=\sum_f\frac{T_f[Q,0]\,T_f[Q,Q]}{p_f}.
+\]
+All four equal $1$ at $Q=I$. For $x\in\{\mu,\alpha,\beta\}$ the per-qubit rate is
+$r_x=\tfrac1k\,\E_Q\log_2x(Q)$, with $Q$ uniform over all $4^k$ block Paulis (identity included) and $\log_20=-\infty$.
+For an $n$-qubit Pauli $Q=\bigotimes_bQ_b$ we write $M(Q)=\prod_b\mu(Q_b)$ and $A,B,C$ for the products of
+$\alpha,\beta,\xi$.
+\end{definition}
+
+$\mu$ is the information a Bell round carries about $Q$ (signal squared, weighted by flag probability). $\alpha\ne0$ only
+when the flag statistics depend on the stored state, and $\beta\ne0$ only when the memory is non-unital.
+
+\paragraph{Assumptions.} (A1) identical, independent blocks; (A2) noiseless fresh copy, Bell measurement and readout;
+(A3) the learner knows the instrument and $a_0$; (A4) for Theorem~\ref{thm:any}, the measurements are fixed in advance
+(non-adaptive).
+
+\paragraph{Prior result (credit).} For per-qubit \emph{Pauli} memory noise with eigenvalues $\lambda_X,\lambda_Y,\lambda_Z$
+and no flags, $\mu=\lambda^2$, $\alpha=\beta=\xi=0$ off the identity, and the rule $r_\mu>-1$ reads
+$(\lambda_X\lambda_Y\lambda_Z)^{1/2}>1/2$, the geometric mean of the letter factors $\lambda_\ell^2$ exceeding $1/4$.
+This geometric-mean rule for Bell sampling is due to Chen et al.~\cite{chen2026} (their Eq.~(2)), who state it for
+channel learning with Pauli noise on the memory, together with an arithmetic-mean converse
+($\lambda_X^2+\lambda_Y^2+\lambda_Z^2\le1$) for all entangled-probe protocols. What follows extends their Bell-sampling
+rule to non-unital and flagged memories in the two-copy state-learning task, and adds a typical-Pauli converse.
+
+\section{The Bell data and its $\chi^2$}
+
+\begin{lemma}[data law]\label{lem:law}
+Under $(P,a)$, with $T_f=\bigotimes_bT_{f_b}$,
+\[
+p_{P,a}(f,b)=4^{-n}\bigl[\pi_f+m_f\,s_P(b)\bigr],\qquad
+\pi_f=T_f[0,0]+aT_f[0,P],\qquad m_f=a\bigl(T_f[P,0]+aT_f[P,P]\bigr).
+\]
+\end{lemma}
+\begin{proof}
+With $\Pi_b=4^{-n}\sum_Qs_Q(b)\,Q\otimes Q$,
+\[
+p(f,b)=\tr[(\N_f(\rho_P)\otimes\rho_P)\Pi_b]=4^{-n}\sum_Qs_Q(b)\tr(Q\N_f(\rho_P))\tr(Q\rho_P),
+\]
+and
+$\tr(Q\rho_P)=\delta_{Q,I}+a\,\delta_{Q,P}$. Finally $\tr\N_f(\rho_P)=\pi_f$ and
+$\tr(P\N_f(\rho_P))=T_f[P,0]+aT_f[P,P]$.
+\end{proof}
+
+\begin{lemma}[$\chi^2$ identity]\label{lem:chi}
+With $p_0$ the law under $\rho=I/2^n$,
+$\displaystyle \chi^2(p_{P,a}\,\|\,p_0)=a^2\bigl[A(P)+B(P)+2a\,C(P)+a^2M(P)\bigr]$.
+\end{lemma}
+\begin{proof}
+$p_0(f,b)=4^{-n}p_f$ and $p-p_0=4^{-n}[aT_f[0,P]+m_fs_P(b)]$. Summing over $b$, the cross term vanishes because
+$\sum_bs_P(b)=0$, and $s_P^2=1$, so $\chi^2=\sum_f\bigl[a^2T_f[0,P]^2+m_f^2\bigr]/p_f$. Expand $m_f^2$. Each of the four
+sums over $f=(f_1,\dots,f_{n/k})$ factorises over blocks, because $T_f$ and $p_f$ are products, which gives the letter
+products $A,B,C,M$.
+\end{proof}
+
+\begin{lemma}[the extra channels are classical-rate]\label{lem:extra}
+For every flagged instrument, $r_\alpha\le-1$, $r_\beta\le-1$, and $|\xi(Q)|\le\sqrt{\beta(Q)\mu(Q)}$.
+\end{lemma}
+\begin{proof}
+Let $E_f=\N_f^\dagger(I)\ge0$, so $\sum_fE_f=I$, $T_f[0,Q]=2^{-k}\tr(E_fQ)$ and $p_f=2^{-k}\tr E_f$. Then
+$\sum_QT_f[0,Q]^2=2^{-k}\tr E_f^2\le2^{-k}(\tr E_f)^2$, so $\sum_Q\alpha(Q)\le\sum_f\tr E_f=2^k$. By concavity of
+$\log$, $k\,r_\alpha=\E_Q\log_2\alpha(Q)\le\log_2(2^k/4^k)=-k$. For $\beta$ let $\omega_f=2^{-k}\N_f(I)\ge0$, so
+$T_f[Q,0]=\tr(Q\omega_f)$, $\tr\omega_f=p_f$ and $\sum_QT_f[Q,0]^2=2^k\tr\omega_f^2\le2^kp_f^2$; hence
+$\sum_Q\beta(Q)\le2^k$ and $r_\beta\le-1$ in the same way. The last claim is Cauchy--Schwarz over $f$.
+\end{proof}
+
+The flag statistics alone ($\alpha$) are a single-copy measurement of the stored copy, and the non-unital part ($\beta$)
+lets the decayed copy act as a known reference, which is a single-copy measurement of the fresh copy. Lemma~\ref{lem:extra}
+says that both are worth at most what a single-copy learner gets on typical Paulis.
+
+\begin{lemma}[typical Paulis]\label{lem:typ}
+Let $Q$ be uniform over non-identity $n$-qubit Paulis and $x\in\{\mu,\alpha,\beta\}$. For every $\delta>0$,
+$\Pr[\tfrac1n\log_2X(Q)>r_x+\delta]\to0$, and if $r_x>-\infty$ also $\Pr[\tfrac1n\log_2X(Q)<r_x-\delta]\to0$.
+\end{lemma}
+\begin{proof}
+Up to total variation $4^{-n}$, the block letters $Q_b$ are i.i.d.\ uniform over $4^k$ values, and
+$\log_2X=\sum_b\log_2x(Q_b)$ is a sum of $n/k$ i.i.d.\ terms bounded above. Apply the weak law of large numbers (with
+truncation from below when the mean is $-\infty$).
+\end{proof}
+
+\section{Main result: the Bell learner}
+
+\begin{theorem}[threshold for non-unital and flagged memories]\label{thm:bell}
+Under (A1)--(A3), for every $\alpha\in(1/2,1)$ the best learner using Bell rounds and flags satisfies
+\begin{enumerate}
+\item if $r_\mu>-1$: $\displaystyle\lim_{n\to\infty}\tfrac1n\log_2N^{\mathrm{Bell}}_\alpha(n)=-r_\mu$;
+\item if $r_\mu\le-1$: $\displaystyle\liminf_{n\to\infty}\tfrac1n\log_2N^{\mathrm{Bell}}_\alpha(n)\ge1$.
+\end{enumerate}
+Hence the Bell learner has an exponential advantage over every single-copy learner if and only if $r_\mu>-1$. The rate
+does not depend on $a_0$.
+\end{theorem}
+
+\begin{proof}[Proof of achievability (part 1, upper bound)]
+Use maximum likelihood over the hypotheses $(Q_i,\pm a_0)$ and output the Pauli. By the union and Bhattacharyya bounds,
+\[
+\Pr[\text{wrong}\mid Q_1,a]\le\sum_{a'}\mathrm{BC}(p_{Q_1,a},p_{Q_2,a'})^{N/2}\le2\exp\bigl(-\tfrac N2\min_{a'}H^2\bigr),
+\]
+with $H^2=1-\mathrm{BC}\ge\tfrac14\sum(p-q)^2/(p+q)$. Positivity of $p$ for both values of $s_P$ gives $|m_f|\le\pi_f$, and
+$|aT_f[0,P]|\le T_f[0,0]$ because $|\tr(E_fP)|\le\tr E_f$; hence $p+q\le8\cdot4^{-n}p_f$. In $\sum_b(p-q)^2$ all cross
+terms vanish since $Q_1\ne Q_2$ and both differ from $I$, so
+\begin{align*}
+H^2(p_{Q_1,a},p_{Q_2,a'})&\ \ge\ \frac1{32}\sum_f\frac{m_f(Q_1)^2}{p_f}
+=\frac{a^2}{32}\bigl[B+2aC+a^2M\bigr](Q_1)\\
+&\ \ge\ \frac{a^4}{32}M(Q_1)\Bigl(1-\tfrac2{|a|}\sqrt{B/M}\Bigr).
+\end{align*}
+By Lemma~\ref{lem:extra}, $r_\beta\le-1<r_\mu$, so by Lemma~\ref{lem:typ} (applied to $\log_2(B/M)$, a sum of i.i.d.\
+terms with negative mean) $B/M\to0$ and $M\ge2^{n(r_\mu-\delta/2)}$ for all but a vanishing fraction of Paulis. With
+$N=2^{n(-r_\mu+\delta)}$ the error on typical pairs is at most $2\exp(-c\,2^{n\delta/2})$, so the accuracy tends to $1$.
+\end{proof}
+
+\begin{proof}[Proof of the converse (parts 1 and 2)]
+For any decision rule, conditioning on the sign,
+$\Pr[\text{correct}\mid Q_1,Q_2,a]\le\tfrac12+\tfrac12\TV(p^{N/2}_{Q_1,a},p^{N/2}_{Q_2,a})$. The triangle inequality
+through $p_0$, Pinsker's inequality and $\KL\le\chi^2$ per round give
+$\TV(p_Q^{N/2},p_0^{N/2})\le\sqrt{N\chi^2(Q)/4}$. Both elements of the pair are marginally (almost) uniform, so
+\[
+\text{accuracy}\le\tfrac12+\E_Q\min\bigl(1,\sqrt{N\chi^2(Q)/4}\bigr).
+\]
+By Lemma~\ref{lem:chi} and $2|a||C|\le B+a^2M$ (Lemma~\ref{lem:extra}), $\chi^2\le a^2(A+2B+2a^2M)\le5\cdot
+2^{n(r_{\max}+\delta/2)}$ for typical $Q$ (Lemma~\ref{lem:typ}), where $r_{\max}=\max(r_\mu,r_\alpha,r_\beta)$. With
+$N=2^{n(-r_{\max}-\delta)}$ the accuracy tends to $1/2$. In part 1, $r_{\max}=r_\mu$ by Lemma~\ref{lem:extra}; in part
+2, $r_{\max}\le-1$.
+\end{proof}
+
+\begin{proposition}[single-copy learners, non-adaptive]\label{prop:single}
+Any single-copy learner with measurements fixed in advance needs $N_\alpha\ge2^{(1-o(1))n}$.
+\end{proposition}
+\begin{proof}
+For a POVM $\{M_x\}$ on one copy, $p_P(x)-p_0(x)=a2^{-n}\tr(M_xP)$ and $p_0(x)=2^{-n}\tr M_x$. Since
+$\sum_P\tr(M_xP)^2=2^n\tr M_x^2\le2^n(\tr M_x)^2$ (sum over all $4^n$ Paulis), we get
+\[
+\E_{P\ne I}\,\chi^2(p_P\|p_0)\le a^2\,2^n/(4^n-1).
+\] By Markov's inequality $\chi^2\le2^{-n(1-\delta/2)}$ for all but a
+fraction $2^{-n\delta/2}$ of Paulis; conclude as in the converse above.
+\end{proof}
+
+\section{Any pair measurement, fixed memory}
+
+Now let the stored copy go through any channel $\N$ (encoder, noise, any output system, flags included), and let round
+$t$ apply any POVM $M^{(t)}$, fixed in advance, to $\N(\rho)\otimes\rho$. Write $\tau=\N(I)/2^n$, $D_P=\N(P)/2^n$, and
+\[
+\mu_{1/2}(P)=\tr\bigl(D_P\,\tau^{-1/2}D_P\,\tau^{-1/2}\bigr),
+\]
+the inverse on the support of $\tau$, which contains the range of $D_P$. For a block-product memory
+$\mu_{1/2}(P)=\prod_b\mu_{1/2}(P_b)$, which defines the rate $r_{1/2}$.
+
+\begin{lemma}\label{lem:sld}
+For $\sigma\ge0$, Hermitian $X$ supported in $\operatorname{supp}\sigma$, and any POVM,
+$\sum_x\tr(M_xX)^2/\tr(M_x\sigma)\le\tr(XL)\le\tr(X\sigma^{-1/2}X\sigma^{-1/2})$, where $(\sigma L+L\sigma)/2=X$.
+\end{lemma}
+\begin{proof}
+$\tr(M_xX)=\mathrm{Re}\tr(M_x\sigma L)$ and by Cauchy--Schwarz $|\tr(M_x\sigma L)|^2\le\tr(M_x\sigma)\tr(M_xL\sigma L)$;
+summing over $x$ gives $\tr(\sigma L^2)=\tr(XL)$. In the eigenbasis of $\sigma$ (eigenvalues $t_i$),
+$\tr(XL)=\sum_{ij}2|X_{ij}|^2/(t_i+t_j)\le\sum_{ij}|X_{ij}|^2/\sqrt{t_it_j}$.
+\end{proof}
+
+\begin{theorem}[converse over all non-adaptive pair measurements]\label{thm:any}
+Under (A1), (A2), (A4), every such protocol has $\liminf_n\tfrac1n\log_2N_\alpha\ge\min(1,-r_{1/2})$. Moreover
+$r_\mu\le r_{1/2}$.
+\end{theorem}
+\begin{proof}
+Write $\N(\rho_P)\otimes\rho_P=\sigma+aX_1+aX_2+a^2X_3$ with $\sigma=\tau\otimes I/2^n$, $X_1=D_P\otimes I/2^n$,
+$X_2=\tau\otimes P/2^n$, $X_3=D_P\otimes P/2^n$, and let $c_i(P)=\sum_x\tr(M_xX_i)^2/\tr(M_x\sigma)$. Per round,
+$\chi^2\le3a^2(c_1+c_2)+3a^4c_3$. With $A_x=\tr_1[(\tau^{1/2}\otimes I)M_x(\tau^{1/2}\otimes I)]\ge0$,
+$c_2=\sum_x\tr(A_xP)^2/(2^n\tr A_x)$ and $\sum_P\tr(A_xP)^2\le2^n(\tr A_x)^2$, so $\sum_Pc_2\le\sum_x\tr A_x=2^n$.
+Likewise, with $Y_x=\N^\dagger(\tr_2M_x)/2^n\ge0$, $c_1=\sum_x\tr(Y_xP)^2/(2^n\tr Y_x)$ and $\sum_x\tr Y_x=2^n$, so
+$\sum_Pc_1\le2^n$. Lemma~\ref{lem:sld} with $\sigma^{-1/2}=\tau^{-1/2}\otimes2^{n/2}I$ gives $c_3\le\mu_{1/2}(P)$.
+Rounds are independent, so $\KL\le\sum_t\chi^2_t$. By Markov's inequality $\sum_t(c_1+c_2)_t\le N2^{-n(1-\delta/2)}$
+except on a fraction $\lesssim2^{-n\delta/2}$ of Paulis, and Lemma~\ref{lem:typ} bounds $\mu_{1/2}$ on typical Paulis.
+Conclude as in the converse of Theorem~\ref{thm:bell} with $N=2^{n(\min(1,-r_{1/2})-\delta)}$. Finally, the Bell+flag
+measurement is one such POVM, and Lemma~\ref{lem:sld} applied letter by letter gives $\mu\le\mu_{1/2}$.
+\end{proof}
+
+\section{Consequences}
+
+\begin{corollary}[Pauli memories; Chen et al.]\label{cor:pauli}
+For per-qubit Pauli noise, $\tau=I/2^n$ and $D_P=\lambda_PP/2^n$, so $\mu_{1/2}=\lambda_P^2=\mu$ and $r_{1/2}=r_\mu$.
+Theorem~\ref{thm:bell} gives the geometric-mean threshold $(\lambda_X\lambda_Y\lambda_Z)^{1/2}=1/2$ of~\cite{chen2026}
+for the state task, and Theorem~\ref{thm:any} shows that for a fixed Pauli memory no non-adaptive pair measurement beats
+Bell sampling in the exponent.
+\end{corollary}
+
+\begin{corollary}[thermal relaxation]\label{cor:relax}
+For relaxation with times $T_1,T_2$ ($T_2\le2T_1$) for a storage time $t$, the letter factors are $\mu_X=\mu_Y=e^{-2t/T_2}$
+and $\mu_Z=e^{-2t/T_1}$, so
+\[
+r_\mu=-\frac{1}{\ln2}\Bigl(\frac t{T_2}+\frac t{2T_1}\Bigr)=-\frac1{\ln2}\Bigl(\frac t{T_1}+\frac t{T_\phi}\Bigr),
+\qquad \frac1{T_\phi}=\frac1{T_2}-\frac1{2T_1},
+\]
+and the advantage survives storage up to $t^*=\ln2\,/\,(1/T_2+1/(2T_1))$; for pure amplitude damping
+($T_2=2T_1$, $\gamma=1-e^{-t/T_1}$) this is $r_\mu=\log_2(1-\gamma)$ and $\gamma^*=1/2$, i.e.\ $t^*=T_1\ln2$.
+\end{corollary}
+\begin{proof}
+The transfer matrix is diagonal on $X,Y,Z$ with entries $e^{-t/T_2},e^{-t/T_2},e^{-t/T_1}$ and has $T[Z,0]=1-e^{-t/T_1}$;
+the latter enters only $\beta$, which Lemma~\ref{lem:extra} makes irrelevant. Average $\log_2\mu$ over $I,X,Y,Z$.
+\end{proof}
+
+\begin{corollary}[erasure-then-Pauli memories]\label{cor:erasure}
+Suppose an isometric encoding $\mathcal E$ into a code space $\mathcal C$ and a memory with
+$\N(\mathcal EX\mathcal E^\dagger)=(1-\gamma)\,\mathcal E\Lambda(X)\mathcal E^\dagger+\gamma\tr(X)\,\omega$, where
+$\omega\perp\mathcal C$ is flagged and $\Lambda$ is a Pauli channel on the $k$ logical qubits with eigenvalues
+$\lambda_Q$. Then $\mu(Q)=\mu_{1/2}(Q)=(1-\gamma)\lambda_Q^2$ for $Q\ne I$, so Bell sampling is exponent-optimal among
+non-adaptive pair measurements for this memory and the threshold $r_\mu=-1$ is exact.
+\end{corollary}
+\begin{proof}
+$\tau=\tfrac{1-\gamma}{2^k}\Pi_{\mathcal C}+\gamma\omega$ and $D_Q=\tfrac{1-\gamma}{2^k}\lambda_Q\mathcal EQ\mathcal E^\dagger$,
+so $\mu_{1/2}(Q)=\bigl(\tfrac{1-\gamma}{2^k}\bigr)^2\lambda_Q^2\,\tfrac{2^k}{1-\gamma}\tr(Q^2)=(1-\gamma)\lambda_Q^2$. On the
+no-erasure flag, $T[Q,Q]=(1-\gamma)\lambda_Q$ and $p=1-\gamma$; the erasure flag carries no signal. So $\mu=\mu_{1/2}$.
+\end{proof}
+
+Under amplitude damping with equal $T_1$, any encoding into the single-excitation subspace is an erasure memory: on that
+subspace the no-jump Kraus operator is $\sqrt{1-\gamma}\,I$ and every jump lands in the vacuum. With equal pure dephasing
+($T_\phi$) on every physical qubit, every coherence between two single-excitation states decays by the same factor
+$e^{-2t/T_\phi}$, which is a Pauli channel on the logical qubits. This covers dual-rail ($k=1$, two qubits) and the
+one-hot code ($k=2$, four qubits) that variational training finds under amplitude damping.
+
+\begin{corollary}[when an erasure code helps]\label{cor:help}
+With identical qubits ($T_1$, $T_\phi$), perfect gates and storage time $t$,
+\begin{align*}
+\ln2\;r^{\text{none}}&=-\frac t{T_1}-\frac t{T_\phi}, \\
+\ln2\;r^{\text{dual-rail}}&=-\frac34\frac t{T_1}-2\frac t{T_\phi}, \\
+\ln2\;r^{\text{one-hot}}&=-\frac{15}{32}\frac t{T_1}-\frac32\frac t{T_\phi}.
+\end{align*}
+Dual-rail beats no encoding iff $T_\phi>4T_1$, i.e.\ $T_2>\tfrac43T_1$. One-hot beats no encoding iff
+$T_\phi>\tfrac{16}{17}T_1$, i.e.\ $T_2>\tfrac{16}{25}T_1$. Both conditions are independent of $t$.
+\end{corollary}
+\begin{proof}
+No encoding: Corollary~\ref{cor:relax}. Dual-rail: $\mu_Z=e^{-t/T_1}$ and $\mu_X=\mu_Y=e^{-t/T_1}e^{-4t/T_\phi}$ (the
+logical coherence decays with the dephasing of both qubits). One-hot: of the 15 non-identity logical Paulis, 3 are
+diagonal in the single-excitation basis ($\mu=e^{-t/T_1}$) and 12 are off-diagonal ($\mu=e^{-t/T_1}e^{-4t/T_\phi}$);
+divide the mean of $\log_2\mu$ over the 16 letters by $k=2$. Compare the coefficients of $t/T_1$ and $t/T_\phi$.
+\end{proof}
+
+The point of Corollary~\ref{cor:help} is that erasure codes turn $T_1$ decay into a flag but multiply the exposure to
+dephasing, so whether they help is set by $T_2/T_1$ alone, before any gate cost. For pure amplitude damping
+($T_\phi=\infty$) both always help, which is what earlier simulations found.
+
+\begin{corollary}[coherent phase]\label{cor:phase}
+If the stored qubit also undergoes a known rotation $R_Z(\varphi)$ (a frequency offset $\delta$ gives $\varphi=2\pi\delta t$),
+the Bell rate drops by exactly $\log_2|\cos\varphi|$ per qubit, while $r_{1/2}$ is unchanged. The loss is therefore not
+information-theoretic: undoing the rotation before the Bell measurement (a virtual $Z$) restores the rate.
+\end{corollary}
+\begin{proof}
+The rotation maps $X\mapsto\cos\varphi\,X+\sin\varphi\,Y$ and similarly for $Y$, so $T[X,X]$ and $T[Y,Y]$ are multiplied
+by $\cos\varphi$ and $\mu_X,\mu_Y$ by $\cos^2\varphi$; the mean of $\log_2\mu$ over four letters changes by
+$\tfrac24\log_2\cos^2\varphi$. $\mu_{1/2}$ is invariant under $\N\mapsto U\N U^\dagger$ because $\tau$ and $D_P$ are
+conjugated by the same unitary.
+\end{proof}
+
+\section{Scope and open problems}
+
+\begin{itemize}
+\item \emph{Proved:} Lemmas~\ref{lem:law}--\ref{lem:sld}, Theorems~\ref{thm:bell}--\ref{thm:any},
+Proposition~\ref{prop:single}, Corollaries~\ref{cor:pauli}--\ref{cor:phase}.
+\item \emph{Cited:} the $\Omega(2^n)$ bound for adaptive single-copy learners and the $O(2^n)$ Clifford-shadow upper
+bound; the geometric-mean rule for Pauli memories~\cite{chen2026}.
+\item \emph{Heterogeneous qubits.} If blocks are independent but not identical (real chips), Lemma~\ref{lem:typ} still
+holds with $r_x$ replaced by the average over blocks, provided $\log_2x$ is bounded; so the rate of a device is the mean
+of its blocks' rates.
+\item \emph{Open:} adaptive pair protocols and protocols storing several copies; an encoder-independent converse for
+amplitude damping (the analogue of the conjecture in~\cite{chen2026}); whether any measurement beats Bell sampling for
+bare amplitude damping when $\gamma\in(1/2,3/5)$, where Theorem~\ref{thm:any} gives $\gamma=3/5$ as the limit for any pair
+protocol; noise on both copies and in the Bell measurement (assumption A2).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{huang2022} H.-Y.~Huang, M.~Broughton, J.~Cotler, et al., \emph{Quantum advantage in learning from experiments},
+Science \textbf{376}, 1182 (2022), arXiv:2112.00778.
+\bibitem{chen2021} S.~Chen, J.~Cotler, H.-Y.~Huang, J.~Li, \emph{Exponential separations between learning with and
+without quantum memory}, FOCS 2021, arXiv:2111.05881.
+\bibitem{chengongye2024} S.~Chen, W.~Gong, Q.~Ye, \emph{Optimal tradeoffs for estimating Pauli observables},
+arXiv:2404.19105 (2024).
+\bibitem{hkp2020} H.-Y.~Huang, R.~Kueng, J.~Preskill, \emph{Predicting many properties of a quantum system from very few
+measurements}, Nat.\ Phys.\ \textbf{16}, 1050 (2020).
+\bibitem{chen2026} M.~Chen et al., \emph{Noise threshold for learning with quantum memory}, arXiv:2611.34474 (2026).
+\bibitem{bc1994} S.~L.~Braunstein, C.~M.~Caves, \emph{Statistical distance and the geometry of quantum states}, PRL
+\textbf{72}, 3439 (1994).
+\end{thebibliography}
+
+\end{document}
