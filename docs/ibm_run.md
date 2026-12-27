@@ -358,3 +358,7 @@ drift or leakage. It is an isotropic error of about 3% (Kingston) and 4% (Fez) p
 hours and absent from the reported calibration: a gate error about 13x the reported CZ error, or qubits starting in |1>
 about 0.8-1% of the time. Bootstrap error bars for the numbers on this page are in `results/ibm_run/bootstrap/`. The
 next hardware batch (readout calibration with herald, full crosstalk, scaling repeat) is in `docs/runbook_330s.md`.
+
+## Update 2026-12-26: second sitting on ibm_kingston
+
+Storage, readout calibration and scaling repeated after 13 days: `docs/kingston_20261226.md`.

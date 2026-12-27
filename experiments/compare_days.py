@@ -5,6 +5,7 @@ initialisation error or gate error?
 2. Same couplers on both days (the B/A roles may differ): correlation of their excess infidelity.
 3. The heralded readout calibration gives the starting |1> population p of each qubit, so 2 (p_A + p_B) is the
    infidelity that initialisation can explain; the scaling run gives the measured excess of the very same pairs.
+   The same is done for the readout error above IBM's reported value, on all 96 qubits.
 
 Intervals: 95%, bootstrap over tasks (1, 2) and Poisson resampling of the herald counts (3).
 Usage: python experiments/compare_days.py [--boot 300]
@@ -16,6 +17,7 @@ import os
 import sys
 
 import numpy as np
+from scipy.stats import spearmanr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
@@ -68,6 +70,23 @@ def main():
     rows = [dict(pair="-".join(map(str, sorted(k))), excess_13dec=x, excess_26dec=y) for k, x, y in zip(common, e0, e1)]
     write(os.path.join(args.out, "common_pairs.csv"), rows)
 
+    # out of sample: choose half of the common couplers by 13 Dec contrast, or by the 26 Dec calibration; score on 26 Dec
+    m = len(common) // 2
+    by_data = np.argsort(1 - blocks["13 Dec"].st["c"].mean(1)[i0])[:m]
+    by_model = np.argsort(1 - mods["26 Dec"]["c"].mean(1)[i1])[:m]
+
+    def rates(idx):
+        r = ng.pair_rate_from_contrasts(ng.stats_from_counts(blocks["26 Dec"].cnt, idx)["c"])[i1]
+        return r[by_data].mean(), r[by_model].mean(), r.mean(), r[by_data].mean() - r[by_model].mean()
+    rb = np.array([rates(None)] + [rates(rng.integers(0, blocks["26 Dec"].T, blocks["26 Dec"].T)) for _ in range(args.boot)])
+    L += [f"Rank correlation (Spearman): {spearmanr(e0, e1)[0]:.2f}.", "",
+          f"Choosing {m} of these {len(common)} couplers, rate measured on 26 Dec: {fmt(ci(rb[:, 0]))} when chosen by the "
+          f"13 Dec contrasts, {fmt(ci(rb[:, 1]))} when chosen by the 26 Dec calibration, {fmt(ci(rb[:, 2]))} for all. "
+          f"Difference {fmt(ci(rb[:, 3]))} (couplers fixed, tasks resampled)."]
+    rows = [dict(day=day, A=p.A.q, B=p.B.q, infidelity=1 - blocks[day].st["c"][i].mean(), excess=excess(blocks[day], mods[day])[i])
+            for day in blocks for i, p in enumerate(blocks[day].pairs)]
+    write(os.path.join(args.out, "all_pairs.csv"), rows)
+
     # initialisation error of the heralded pairs vs their measured excess
     ro = list(csv.DictReader(open(os.path.join(NEW, "readout", "readout_cal.csv"))))
     H = {int(r["qubit"]): r for r in ro if r["setting"] == "herald"}
@@ -102,6 +121,19 @@ def main():
         cm = ci([ex.mean()] + [excess(b, mod, rng.integers(0, b.T, b.T))[sel].mean() for _ in range(args.boot)])
         ci_ = ci([il.mean()] + [init_loss(True).mean() for _ in range(args.boot)])
         L += ["", f"Mean over these pairs: measured {fmt(cm)}, explained by initialisation {fmt(ci_)}."]
+
+    # readout error above the reported value (all 96 qubits read together), as contrast lost by each pair: flips q_A, q_B
+    # cost c_X 2 q_A, c_Z 2 q_B and c_Y 2 (q_A + q_B), so 4/3 (q_A + q_B) on average
+    dro = {int(r["qubit"]): (float(r["p10"]) + float(r["p01"]) - float(r["reported_p10"]) - float(r["reported_p01"])) / 2
+           for r in ro if r["setting"] == "all"}
+    sel = [i for i, p in enumerate(b.pairs) if p.A.q in dro and p.B.q in dro]
+    ex = excess(b, mod)[sel]
+    rl = np.array([4 / 3 * (dro[b.pairs[i].A.q] + dro[b.pairs[i].B.q]) for i in sel])
+    L += ["", f"Readout above the reported values, all {len(dro)} qubits read together ({len(sel)} pairs): costs "
+              f"{rl.mean():.4f} per pair on average (median {np.median(rl):.4f}) of the measured excess {ex.mean():.4f} "
+              f"(median {np.median(ex):.4f}); correlation across pairs {np.corrcoef(ex, rl)[0, 1]:.2f}. Largest:", "",
+          "| pair | extra infidelity, measured | explained by readout |", "|---|---|---|"]
+    L += [f"| {b.pairs[sel[j]].A.q}-{b.pairs[sel[j]].B.q} | {ex[j]:.4f} | {rl[j]:.4f} |" for j in np.argsort(-rl)[:5]]
     open(os.path.join(args.out, "summary.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 

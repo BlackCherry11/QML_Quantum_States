@@ -10,7 +10,7 @@
 #   bash experiments/run_bundle_330s.sh ibm_kingston cost     # estimates only, nothing is sent (needs the key)
 #   bash experiments/run_bundle_330s.sh ibm_kingston run      # submits the jobs one after the other
 #   OUT=runs/bundle_<UTC time> bash experiments/run_bundle_330s.sh ibm_kingston run      # resume a run that stopped
-#   SKIP_CROSSTALK=1 leaves out step 5 (about 22 s)
+#   SKIP_CROSSTALK=1 bash experiments/run_bundle_330s.sh ibm_kingston run      # without step 5 (saves about 22 s)
 # Resuming never submits a step again if its job was accepted: finished steps are skipped, running ones are waited for.
 set -euo pipefail
 export PYTHONUTF8=1   # same text encoding on Windows as elsewhere

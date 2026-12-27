@@ -120,3 +120,9 @@ Every condition (each storage time, each n, both layouts) is listed in `storage_
 random snapshot subsets, so the central values differ from the earlier tables by a few percent. The crossing times use
 log-linear interpolation. Where a storage time was not resolved within the 128 copies taken, the crossing is bracketed
 and the table gives the bracket. The decoder re-analysis (`ibm_decoders.py`) is not re-bootstrapped here.
+
+## Update 2026-12-26
+
+The heralded readout calibration rules out initialisation, and readout above the reported value explains about a quarter
+of the mean excess, mostly on a few couplers. The excess of each coupler repeats after 13 days (correlation 0.88). See
+`docs/kingston_20261226.md`.
