@@ -17,6 +17,7 @@ simulation, in a proof, and on IBM quantum computers. See `docs/literature_revie
 | Extra loss on the chips | about 3 to 4% per pair beyond the calibration, not crosstalk; probably the gates | `docs/noise_gap.md`, `docs/kingston_20261226.md` |
 | Encoders under Kingston noise | none is worth running on today's chip | `docs/kingston_encoders.md` |
 | Decay threshold on ibm_kingston | the chip follows the theorem's rule to about 3%; with flagged decays the advantage grows up to 16 qubits | `docs/decay_threshold_run.md` |
+| Plan for the next chip runs | 24-qubit loss run, entangled states, measured single-copy rival, second chip: predictions and costs, nothing sent yet | `docs/january_runs.md` |
 | Spin-chain states | large gain over shadow methods, but none over a single-copy learner that knows the model | `docs/physical_states_results.md`, `docs/spin_chain_hardware.md` |
 
 ## Task
