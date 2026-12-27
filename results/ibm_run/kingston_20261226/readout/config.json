@@ -1,0 +1,337 @@
+{
+ "backend": "ibm_kingston",
+ "fake": null,
+ "items": [
+  {
+   "setting": "single",
+   "label": "q68",
+   "qubits": [
+    68
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q67",
+   "qubits": [
+    67
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q45",
+   "qubits": [
+    45
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q44",
+   "qubits": [
+    44
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q20",
+   "qubits": [
+    20
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q21",
+   "qubits": [
+    21
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q55",
+   "qubits": [
+    55
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q59",
+   "qubits": [
+    59
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q148",
+   "qubits": [
+    148
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q149",
+   "qubits": [
+    149
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q117",
+   "qubits": [
+    117
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q105",
+   "qubits": [
+    105
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q19",
+   "qubits": [
+    19
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q15",
+   "qubits": [
+    15
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q79",
+   "qubits": [
+    79
+   ]
+  },
+  {
+   "setting": "single",
+   "label": "q93",
+   "qubits": [
+    93
+   ]
+  },
+  {
+   "setting": "pair",
+   "label": "q68-q67",
+   "qubits": [
+    68,
+    67
+   ]
+  },
+  {
+   "setting": "pair",
+   "label": "q45-q44",
+   "qubits": [
+    45,
+    44
+   ]
+  },
+  {
+   "setting": "pair",
+   "label": "q20-q21",
+   "qubits": [
+    20,
+    21
+   ]
+  },
+  {
+   "setting": "pair",
+   "label": "q55-q59",
+   "qubits": [
+    55,
+    59
+   ]
+  },
+  {
+   "setting": "pair",
+   "label": "q148-q149",
+   "qubits": [
+    148,
+    149
+   ]
+  },
+  {
+   "setting": "pair",
+   "label": "q117-q105",
+   "qubits": [
+    117,
+    105
+   ]
+  },
+  {
+   "setting": "pair",
+   "label": "q19-q15",
+   "qubits": [
+    19,
+    15
+   ]
+  },
+  {
+   "setting": "pair",
+   "label": "q79-q93",
+   "qubits": [
+    79,
+    93
+   ]
+  },
+  {
+   "setting": "group",
+   "label": "8 pairs",
+   "qubits": [
+    68,
+    67,
+    45,
+    44,
+    20,
+    21,
+    55,
+    59,
+    148,
+    149,
+    117,
+    105,
+    19,
+    15,
+    79,
+    93
+   ]
+  },
+  {
+   "setting": "all",
+   "label": "48 pairs",
+   "qubits": [
+    68,
+    67,
+    45,
+    44,
+    20,
+    21,
+    55,
+    59,
+    148,
+    149,
+    117,
+    105,
+    19,
+    15,
+    79,
+    93,
+    152,
+    151,
+    88,
+    89,
+    51,
+    50,
+    123,
+    122,
+    23,
+    16,
+    128,
+    129,
+    143,
+    144,
+    41,
+    42,
+    118,
+    109,
+    98,
+    91,
+    71,
+    70,
+    29,
+    30,
+    2,
+    3,
+    94,
+    95,
+    141,
+    140,
+    137,
+    147,
+    39,
+    33,
+    5,
+    6,
+    65,
+    77,
+    52,
+    53,
+    38,
+    49,
+    27,
+    17,
+    135,
+    134,
+    78,
+    69,
+    48,
+    47,
+    63,
+    64,
+    154,
+    155,
+    97,
+    107,
+    75,
+    74,
+    9,
+    8,
+    14,
+    13,
+    61,
+    62,
+    0,
+    1,
+    126,
+    125,
+    81,
+    80,
+    25,
+    26,
+    34,
+    35,
+    133,
+    132,
+    110,
+    111,
+    103,
+    104
+   ]
+  },
+  {
+   "setting": "herald",
+   "label": "8 pairs, heralded",
+   "qubits": [
+    68,
+    67,
+    45,
+    44,
+    20,
+    21,
+    55,
+    59,
+    148,
+    149,
+    117,
+    105,
+    19,
+    15,
+    79,
+    93
+   ]
+  }
+ ],
+ "n_group": 8,
+ "n_all": 48,
+ "est_qpu_s": 11.089504000000002,
+ "created_utc": "20261226T235058Z",
+ "seed": 2029,
+ "job_ids": [
+  "dco55ohkg2os73erhvvg"
+ ],
+ "qpu_usage_s": 13
+}
