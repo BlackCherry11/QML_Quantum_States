@@ -30,7 +30,7 @@ States are the product-state ensemble of rho = (I + aP)/2^n, a = +-0.95, as in t
 - Learner: likelihood ratio between the two candidate Paulis. The per-site tables it needs come from other tasks only
   (two folds). The same shots are decoded twice, ignoring E and using E.
 - r(gamma) comes from known-answer shots (A and B prepared in the same basis), 95% intervals by bootstrap.
-- Estimated 145 s of QPU time, about 175 s billed. One job, no repeat.
+- Estimated 145 s of QPU time, about 175 s billed. One job, no repeat (changed after the job failed, see below).
 
 ## Prediction
 
@@ -59,6 +59,18 @@ from the product by more than 3 standard errors at two or more settings; a loss 
 
 Added before submission: today's heralded readout puts the wrong-start rate near 0.06%, so the third column (3% per CZ) is now
 the expected one. The control without decay gates measures what the two extra CZ cost.
+
+## Change after a failed first job (before any data)
+
+The first job (dco5o1kf4m3s73cleu0g, 2026-12-27) was cancelled by IBM with error 1305, "ran longer than maximum execution
+time", after 116 s of circuits. It returned no data and was billed 139 s, so 215 s were left. IBM documents a limit of three hours, so the real cause is
+unknown. The largest job that had finished that day ran 104 s. The run is therefore repeated as three separate jobs of about
+38 s each, on the same qubits, 137 s billed expected. Each job holds all settings; together per gamma: n = 8, 120 tasks x 512; n = 4, 108 x 128; n = 2, 108 x 64;
+control 8,100 shots. If a job fails, no replacement is sent and the finished ones are analysed.
+
+Predicted copies for 70% at n = 8 for this smaller design (same three noise levels; `results/decay_run/kingston_20261227/prediction.json`):
+flag ignored 71 / 119 / 298 at gamma = 0.35, 432 / 598 / >1024 at 0.5, >1024 at 0.6; flag used 17 / 26 / 38 at 0.6 and
+30 / 47 / 74 at 0.7. The four predictions and the criteria above stay as they are.
 
 ## Limits
 

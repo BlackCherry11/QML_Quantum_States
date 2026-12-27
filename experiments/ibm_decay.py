@@ -24,6 +24,9 @@ from qmem.ibm_run import save_json  # noqa: E402
 CLIFFORD70 = {2: 8, 4: 26, 8: 416}   # noiseless single-copy Clifford shadows (simulated, studies 1-3)
 
 
+LEVELS = [("calibration", 0.0, 0.0), ("calibration + 0.8% wrong start", 0.008, 0.0), ("calibration + 3% per CZ", 0.0, 0.03)]
+
+
 def parse_blocks(s):
     return tuple(tuple(int(x) for x in b.split("x")) for b in s.split(","))
 
@@ -82,6 +85,8 @@ def main():
     ap.add_argument("--init", type=float, default=0.0, help="simulation: chance per qubit to start in |1>")
     ap.add_argument("--extra-cz", type=float, default=0.0, help="simulation: extra error per CZ")
     ap.add_argument("--excess", default=None, help="json with measured extra error per coupler, for the qubit choice")
+    ap.add_argument("--qubits-from", default=None, help="use the lines of an earlier run folder")
+    ap.add_argument("--merge", nargs="*", default=None, help="analyse several finished run folders as one experiment")
     ap.add_argument("--run", default=None, help="prepared run folder")
     ap.add_argument("--submit", action="store_true")
     ap.add_argument("--fetch", action="store_true")
@@ -89,6 +94,10 @@ def main():
     ap.add_argument("--out", default="runs")
     a = ap.parse_args()
     from ibm_submit import estimate_qpu_seconds, get_backend
+
+    if a.merge:
+        merge(a.merge, a.out)
+        return
 
     if a.run and a.fetch:
         cfg, ds = load(a.run)
@@ -145,6 +154,9 @@ def main():
     backend, _ = get_backend(a)
     blocks = parse_blocks(a.blocks)
     triples, weights = dr.select_triples(backend, excess=json.load(open(a.excess)) if a.excess else None)
+    if a.qubits_from:
+        old = json.load(open(os.path.join(a.qubits_from, "config.json")))
+        triples, weights = [tuple(t) for t in old["triples"]], old["weights"]
     rng = np.random.default_rng(a.seed)
     ds = dr.make_design(rng, blocks)
     ctl = control_design(rng, a.control_rows)
@@ -163,8 +175,7 @@ def main():
     save_json(os.path.join(d, "config.json"), cfg)
     # prediction: the compiled circuits under the chip's current noise model, at two levels of unreported error
     pred = {}
-    levels = [("calibration", 0.0, 0.0), ("calibration + 0.8% wrong start", 0.008, 0.0),
-              ("calibration + 3% per CZ", 0.0, 0.03)]
+    levels = LEVELS
     if a.fake:
         levels = [("rehearsal", a.init, a.extra_cz)]
     for lab, i, c in levels:
@@ -191,6 +202,32 @@ def estimate(backend, circs, pubs, est):
     s1, _, _ = est(backend, [circs[0]], sum(len(p[1]) for p in pubs[:-1]))
     s2, _, _ = est(backend, [circs[1]], len(pubs[-1][1]))
     return float(s1 + s2 - 2.0)
+
+
+def merge(dirs, out):
+    """Joint analysis; the prediction is the same analysis of simulated bits for the same rows."""
+    cfgs, designs = zip(*[load(d) for d in dirs])
+    if len({json.dumps([c["triples"], c["blocks"], c["gammas"]]) for c in cfgs}) != 1:
+        raise SystemExit("the runs differ in qubits, blocks or gammas")
+    ds, blocks = dr.merge_designs(designs, [tuple(b) for b in cfgs[0]["blocks"]])
+    cfg = dict(cfgs[0], blocks=blocks, merged=list(dirs), job_id=[c.get("job_id") for c in cfgs],
+               qpu_usage_s=[c.get("qpu_usage_s") for c in cfgs])
+    os.makedirs(out, exist_ok=True)
+    save_json(os.path.join(out, "config.json"), cfg)
+    if all(os.path.exists(os.path.join(d, "bits.npz")) for d in dirs):
+        bits = [np.load(os.path.join(d, "bits.npz")) for d in dirs]
+        for k in ("bA", "bB", "sA", "sB", "gi"):
+            ds[f"c_{k}"] = np.concatenate([x[f"c_{k}"] for x in designs])
+        finish(out, cfg, ds, *[np.concatenate([b[k] for b in bits]) for k in ("u", "w", "e", "cu", "cw", "ce")])
+        return
+    from ibm_submit import get_backend
+    backend, _ = get_backend(argparse.Namespace(fake=cfg["fake"], backend=cfg["backend"], instance=None))
+    pred = {}
+    for lab, i, c in LEVELS:
+        T = dr.outcome_tables(backend, [tuple(t) for t in cfg["triples"]], init=i, extra_cz=c)
+        pred[lab] = analyse_bits(out, cfg, ds, *dr.simulate_rows(T, ds, np.random.default_rng(cfg["seed"] + 1)))
+        report(pred[lab], f"prediction, {lab}")
+    save_json(os.path.join(out, "prediction.json"), pred)
 
 
 def finish(d, cfg, ds, u, w, e, cu, cw, ce):

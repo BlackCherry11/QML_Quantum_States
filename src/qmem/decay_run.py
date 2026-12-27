@@ -141,6 +141,19 @@ def make_design(rng, blocks=((8, 100, 256), (4, 200, 128), (2, 200, 64)), gammas
     return d
 
 
+def merge_designs(designs, blocks, m=SITES):
+    """Several designs with the same blocks and gammas, run as separate jobs, as one: tasks are appended. Returns the
+    merged design and its blocks; bits are concatenated in the same order."""
+    keys = ("gi", "block", "snap", "bA", "sA", "bB", "sB")
+    out = {k: np.concatenate([d[k] for d in designs]) for k in keys}
+    per = np.array([T // (m // n) for n, T, _ in blocks])
+    out["group"] = np.concatenate([d["group"] + j * per[d["block"]] for j, d in enumerate(designs)])
+    for b in range(len(blocks)):
+        for k in "PRa":
+            out[f"{k}{b}"] = np.concatenate([d[f"{k}{b}"] for d in designs])
+    return out, tuple((n, T * len(designs), N) for n, T, N in blocks)
+
+
 def bindings(qc_isa, d, gammas=GAMMAS):
     m = d["bA"].shape[1]
     thA, phA = ir.angles(d["bA"], d["sA"])
