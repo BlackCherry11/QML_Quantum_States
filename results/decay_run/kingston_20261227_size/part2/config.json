@@ -135,5 +135,6 @@
  "init": 0.0,
  "extra_cz": 0.0,
  "excess": "results/decay_run/coupler_excess_20261226.json",
- "est_qpu_s": 27.022456704
+ "est_qpu_s": 27.022456704,
+ "job_id": "dcobk4ks3rfc73bhn2ng"
 }
