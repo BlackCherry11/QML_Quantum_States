@@ -85,5 +85,7 @@
  "init": 0.0,
  "extra_cz": 0.0,
  "excess": null,
- "est_qpu_s": 38.09945936
+ "est_qpu_s": 38.09945936,
+ "job_id": "dco66l1kg2os73erjas0",
+ "qpu_usage_s": 45
 }
