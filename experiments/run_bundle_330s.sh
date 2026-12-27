@@ -10,6 +10,7 @@
 #   bash experiments/run_bundle_330s.sh ibm_kingston cost     # estimates only, nothing is sent (needs the key)
 #   bash experiments/run_bundle_330s.sh ibm_kingston run      # submits the jobs one after the other
 #   OUT=runs/bundle_<UTC time> bash experiments/run_bundle_330s.sh ibm_kingston run      # resume a run that stopped
+#   SKIP_CROSSTALK=1 leaves out step 5 (about 22 s)
 # Resuming never submits a step again if its job was accepted: finished steps are skipped, running ones are waited for.
 set -euo pipefail
 export PYTHONUTF8=1   # same text encoding on Windows as elsewhere
@@ -114,10 +115,12 @@ RO=$DIR
 wait_fetch ibm_readout_cal.py "$RO" readout_cal.csv
 
 # 5. Crosstalk, full size: n = 16 pairs packed vs spread, same tasks, 500 tasks x 64 snapshots (~20-25 s)
-log "5/6 crosstalk"
-step "crosstalk_$BACKEND" python experiments/ibm_crosstalk.py --backend "$BACKEND" --n 16 --tasks 500 --snapshots 64 --max-seconds 30
-XT=$DIR
-wait_fetch ibm_crosstalk.py "$XT" crosstalk.csv
+if [ -z "${SKIP_CROSSTALK:-}" ]; then
+  log "5/6 crosstalk"
+  step "crosstalk_$BACKEND" python experiments/ibm_crosstalk.py --backend "$BACKEND" --n 16 --tasks 500 --snapshots 64 --max-seconds 30
+  XT=$DIR
+  wait_fetch ibm_crosstalk.py "$XT" crosstalk.csv
+fi
 
 # 6. Scaling, n = 2..48 nested best couplers, no storage, 96 snapshots (128 from n = 24) (~75-90 s)
 log "6/6 scaling"

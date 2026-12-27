@@ -27,8 +27,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUNS = os.path.join(HERE, "..", "results", "ibm_run")
 STORAGE = [("kingston main (no DD)", "kingston_20261213/main"), ("kingston DD", "kingston_20261213/dd"),
            ("kingston phase-corrected", "kingston_20261213/corrected"),
-           ("kingston screened + corrected", "kingston_20261213/screened_corrected")]
-SCALING = [("kingston scaling", "kingston_20261213/scaling"), ("fez scaling", "fez_20261213/scaling")]
+           ("kingston screened + corrected", "kingston_20261213/screened_corrected"),
+           ("kingston 26 Dec screened + corrected", "kingston_20261226/storage")]
+SCALING = [("kingston scaling", "kingston_20261213/scaling"), ("fez scaling", "fez_20261213/scaling"),
+           ("kingston 26 Dec scaling", "kingston_20261226/scaling")]
 CROSSTALK = [("kingston crosstalk", "kingston_20261213/crosstalk")]
 
 
@@ -94,7 +96,10 @@ def main():
     ap.add_argument("--reps", type=int, default=30)
     ap.add_argument("--out", default=os.path.join(RUNS, "bootstrap"))
     ap.add_argument("--only", default=None, help="storage, scaling or crosstalk")
+    ap.add_argument("--match", default="", help="only runs whose label contains this text (use with a separate --out)")
     args = ap.parse_args()
+    for runs in (STORAGE, SCALING, CROSSTALK):
+        runs[:] = [r for r in runs if args.match in r[0]]
     os.makedirs(args.out, exist_ok=True)
     rng = np.random.default_rng(777)
     rows, cross_rows = [], []
