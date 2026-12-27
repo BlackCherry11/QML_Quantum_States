@@ -16,7 +16,7 @@ simulation, in a proof, and on IBM quantum computers. See `docs/literature_revie
 | Runs on ibm_kingston and ibm_fez | the advantage shows on 96 physical qubits and lasts 109 to 132 us of storage | `docs/ibm_run.md`, `docs/kingston_20261226.md` |
 | Extra loss on the chips | about 3 to 4% per pair beyond the calibration, not crosstalk; probably the gates | `docs/noise_gap.md`, `docs/kingston_20261226.md` |
 | Encoders under Kingston noise | none is worth running on today's chip | `docs/kingston_encoders.md` |
-| Decay threshold on ibm_kingston | the chip follows the theorem's rule to about 3% | `docs/decay_threshold_run.md` |
+| Decay threshold on ibm_kingston | the chip follows the theorem's rule to about 3%; with flagged decays the advantage grows up to 16 qubits | `docs/decay_threshold_run.md` |
 | Spin-chain states | large gain over shadow methods, but none over a single-copy learner that knows the model | `docs/physical_states_results.md`, `docs/spin_chain_hardware.md` |
 
 ## Task
@@ -182,11 +182,17 @@ python experiments/ibm_analyze.py runs/<run folder>
 
 See `docs/decay_threshold_run.md`. Energy decay of known strength was applied to the stored copy with gates, with the predictions
 fixed before the run. At n = 8 the per-qubit rate follows the theorem's log2(1 - gamma) with slope 0.971 (0.966 to 0.975); the 3%
-gap is not explained. The two-copy learner wins at gamma = 0.35 (85 copies, against about 380 for simulated single-copy
+gap is traced to the gates applying slightly less decay than set. The two-copy learner wins at gamma = 0.35 (85 copies, against about 380 for simulated single-copy
 shadows) and fails at 0.6. If each decay is flagged, 34 copies are enough at gamma = 0.7. The crossing near 0.5 is
 bracketed, not pinned down.
 
+A follow-up measured the growth with size. With half the energy lost and each decay flagged, 16 qubits need 203 copies (144 to
+277), against about 97,000 for simulated noiseless single-copy shadows. Without the flag, 1,024 copies are not enough. The flag
+comes from reading a helper qubit, so a stored qubit that decays by itself would need an encoding to provide one.
+
 ![decay threshold](results/decay_run/kingston_20261227/decay_threshold.png)
+
+![growth with size](results/decay_run/kingston_20261227_size/growth_with_size.png)
 
 ## States from physical spin chains
 
