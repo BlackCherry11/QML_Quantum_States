@@ -73,7 +73,8 @@ def select_triples(backend, m=SITES, excess=None):
 
 
 def build_circuit(m=SITES, decay=True):
-    """Line qubits 3i, 3i+1, 3i+2 = A_i, B_i, E_i. Parameters th, ph (per copy qubit: A_i -> 2i, B_i -> 2i+1), g."""
+    """decay: True (the experiment), False (no decay gates) or "helper" (E is prepared directly by Ry(2g), |1> for
+    gamma = 1, to calibrate its readout). Line qubits 3i, 3i+1, 3i+2 = A_i, B_i, E_i. Parameters th, ph (per copy qubit: A_i -> 2i, B_i -> 2i+1), g."""
     from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
     from qiskit.circuit import Parameter, ParameterVector
     qr = QuantumRegister(3 * m, "q")
@@ -82,7 +83,9 @@ def build_circuit(m=SITES, decay=True):
     th, ph, g = ParameterVector("th", 2 * m), ParameterVector("ph", 2 * m), Parameter("g")
     for i in range(m):
         qc.u(th[2 * i + 1], ph[2 * i + 1], 0.0, 3 * i + 1)
-        if decay:
+        if decay == "helper":
+            qc.ry(2 * g, 3 * i + 2)
+        elif decay:
             qc.ry(g, 3 * i + 2)
             qc.cx(3 * i + 1, 3 * i + 2)
             qc.ry(-g, 3 * i + 2)
@@ -265,6 +268,19 @@ def pair_calibration(d, u, w, e, sel):
     return q
 
 
+def realised_decay(d, e, cd, ce, gammas):
+    """Per gamma and site: the decay seen by the helper, P(E = 1 | B = 1), corrected with the helper's own readout
+    errors from the "helper" calibration rows (cd, ce). Returns gamma (G, sites), p10, p01."""
+    p10 = np.array([ce[cd["gi"] == 0].mean(0)])[0]
+    p01 = 1 - ce[cd["gi"] == 1].mean(0)
+    out = []
+    for gi in range(len(gammas)):
+        one = (d["bB"] == 3) & (d["sB"] == 1) & (d["gi"] == gi)[:, None]
+        p = (e * one).sum(0) / one.sum(0)
+        out.append((p - p10) / (1 - p10 - p01))
+    return np.array(out), p10, p01
+
+
 def rates(q):
     """Mean per-site rate from a calibration table: without the flag (squared pair contrast) and with it."""
     c = q[3].sum(-1)
@@ -390,6 +406,7 @@ def analyse(d, u, w, e, blocks, gammas=GAMMAS, seed=0, folds=2, boot=400, reps=2
                     signal_product=float(np.mean(ir.A_MAG ** 2 * np.prod(np.where(
                         P > 0, np.asarray(c)[sites, P], 1.0), 1)))))
     x = np.log2(1 - np.asarray(gammas))
+    x = x - x[0]
     y = np.array(out["rate"]) - out["rate"][0]
     s = np.array([(h - lo) / 3.92 for lo, h in out["rate_ci"]])
     k = x < 0

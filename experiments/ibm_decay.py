@@ -46,11 +46,11 @@ def service_kw(instance=None):
     return kw
 
 
-def control_design(rng, rows, m=dr.SITES):
+def control_design(rng, rows, m=dr.SITES, helper=False):
     """Random known-answer preparations for the circuit without decay gates: same basis on A and B."""
     b = rng.integers(1, 4, (rows, m))
     return dict(bA=b, bB=b, sA=rng.integers(0, 2, (rows, m)), sB=rng.integers(0, 2, (rows, m)),
-                gi=np.zeros(rows, int))
+                gi=np.arange(rows) % 2 if helper else np.zeros(rows, int))
 
 
 def report(o, title):
@@ -85,6 +85,9 @@ def main():
     ap.add_argument("--init", type=float, default=0.0, help="simulation: chance per qubit to start in |1>")
     ap.add_argument("--extra-cz", type=float, default=0.0, help="simulation: extra error per CZ")
     ap.add_argument("--excess", default=None, help="json with measured extra error per coupler, for the qubit choice")
+    ap.add_argument("--gammas", default=",".join(str(g) for g in dr.GAMMAS))
+    ap.add_argument("--sites", type=int, default=dr.SITES)
+    ap.add_argument("--helper-cal", action="store_true", help="control rows calibrate the helper's readout instead")
     ap.add_argument("--qubits-from", default=None, help="use the lines of an earlier run folder")
     ap.add_argument("--merge", nargs="*", default=None, help="analyse several finished run folders as one experiment")
     ap.add_argument("--run", default=None, help="prepared run folder")
@@ -153,17 +156,18 @@ def main():
         raise SystemExit("give --backend or --fake (or --run with --submit / --fetch)")
     backend, _ = get_backend(a)
     blocks = parse_blocks(a.blocks)
-    triples, weights = dr.select_triples(backend, excess=json.load(open(a.excess)) if a.excess else None)
+    triples, weights = dr.select_triples(backend, a.sites, excess=json.load(open(a.excess)) if a.excess else None)
     if a.qubits_from:
         old = json.load(open(os.path.join(a.qubits_from, "config.json")))
         triples, weights = [tuple(t) for t in old["triples"]], old["weights"]
     rng = np.random.default_rng(a.seed)
-    ds = dr.make_design(rng, blocks)
-    ctl = control_design(rng, a.control_rows)
+    gammas = tuple(float(x) for x in a.gammas.split(","))
+    ds = dr.make_design(rng, blocks, gammas, a.sites)
+    ctl = control_design(rng, a.control_rows, a.sites, a.helper_cal)
     ds.update({f"c_{k}": v for k, v in ctl.items()})
     stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    cfg = dict(backend=backend.name, fake=a.fake, triples=triples, weights=weights, blocks=blocks, gammas=dr.GAMMAS,
-               sites=dr.SITES, rows_per_pub=a.rows_per_pub, seed=a.seed, created_utc=stamp, init=a.init,
+    cfg = dict(backend=backend.name, fake=a.fake, triples=triples, weights=weights, blocks=blocks, gammas=gammas,
+               sites=a.sites, helper_cal=a.helper_cal, rows_per_pub=a.rows_per_pub, seed=a.seed, created_utc=stamp, init=a.init,
                extra_cz=a.extra_cz, excess=a.excess)
     pubs, circs = make_pubs(backend, triples, ds, cfg)
     cfg["est_qpu_s"] = estimate(backend, circs, pubs, estimate_qpu_seconds)
@@ -179,7 +183,7 @@ def main():
     if a.fake:
         levels = [("rehearsal", a.init, a.extra_cz)]
     for lab, i, c in levels:
-        T = dr.outcome_tables(backend, triples, init=i, extra_cz=c)
+        T = dr.outcome_tables(backend, triples, gammas, init=i, extra_cz=c)
         u, w, e = dr.simulate_rows(T, ds, np.random.default_rng(a.seed + 1))
         pred[lab] = analyse_bits(d, cfg, ds, u, w, e)
         report(pred[lab], f"prediction, {lab}")
@@ -189,12 +193,12 @@ def main():
 
 def make_pubs(backend, triples, ds, cfg):
     qc = dr.transpile_for(backend, dr.build_circuit(cfg["sites"]), triples)
-    qn = dr.transpile_for(backend, dr.build_circuit(cfg["sites"], decay=False), triples)
-    V = dr.bindings(qc, ds)
+    qn = dr.transpile_for(backend, dr.build_circuit(cfg["sites"], "helper" if cfg.get("helper_cal") else False), triples)
+    V = dr.bindings(qc, ds, cfg["gammas"])
     k = cfg["rows_per_pub"]
     pubs = [(qc, V[i:i + k], 1) for i in range(0, len(V), k)]
     ctl = {x: ds[f"c_{x}"] for x in ("bA", "bB", "sA", "sB", "gi")}
-    pubs.append((qn, dr.bindings(qn, ctl), 1))
+    pubs.append((qn, dr.bindings(qn, ctl, (0.0, 1.0)), 1))
     return pubs, [qc, qn]
 
 
@@ -209,7 +213,7 @@ def merge(dirs, out):
     cfgs, designs = zip(*[load(d) for d in dirs])
     if len({json.dumps([c["triples"], c["blocks"], c["gammas"]]) for c in cfgs}) != 1:
         raise SystemExit("the runs differ in qubits, blocks or gammas")
-    ds, blocks = dr.merge_designs(designs, [tuple(b) for b in cfgs[0]["blocks"]])
+    ds, blocks = dr.merge_designs(designs, [tuple(b) for b in cfgs[0]["blocks"]], cfgs[0]["sites"])
     cfg = dict(cfgs[0], blocks=blocks, merged=list(dirs), job_id=[c.get("job_id") for c in cfgs],
                qpu_usage_s=[c.get("qpu_usage_s") for c in cfgs])
     os.makedirs(out, exist_ok=True)
@@ -224,7 +228,7 @@ def merge(dirs, out):
     backend, _ = get_backend(argparse.Namespace(fake=cfg["fake"], backend=cfg["backend"], instance=None))
     pred = {}
     for lab, i, c in LEVELS:
-        T = dr.outcome_tables(backend, [tuple(t) for t in cfg["triples"]], init=i, extra_cz=c)
+        T = dr.outcome_tables(backend, [tuple(t) for t in cfg["triples"]], cfg["gammas"], init=i, extra_cz=c)
         pred[lab] = analyse_bits(out, cfg, ds, *dr.simulate_rows(T, ds, np.random.default_rng(cfg["seed"] + 1)))
         report(pred[lab], f"prediction, {lab}")
     save_json(os.path.join(out, "prediction.json"), pred)
@@ -233,11 +237,19 @@ def merge(dirs, out):
 def finish(d, cfg, ds, u, w, e, cu, cw, ce):
     o = analyse_bits(d, cfg, ds, u, w, e)
     ctl = {x: ds[f"c_{x}"] for x in ("bA", "bB", "sA", "sB", "gi")}
-    q = dr.pair_calibration(ctl, cu, cw, np.zeros_like(ce), np.arange(len(cu)))
-    o["control_rate_no_decay_gates"] = float(dr.rates(q)[0])
+    if cfg.get("helper_cal"):
+        g, p10, p01 = dr.realised_decay(ds, e, ctl, ce, cfg["gammas"])
+        o.update(realised_gamma=g.tolist(), helper_p10=p10.tolist(), helper_p01=p01.tolist())
+    else:
+        q = dr.pair_calibration(ctl, cu, cw, np.zeros_like(ce), np.arange(len(cu)))
+        o["control_rate_no_decay_gates"] = float(dr.rates(q)[0])
     save_json(os.path.join(d, "analysis.json"), o)
     report(o, f"measured on {cfg['backend']}")
-    print(f"rate without the decay gates: {o['control_rate_no_decay_gates']:+.3f}")
+    if cfg.get("helper_cal"):
+        print(f"helper readout errors {np.mean(p10):.4f} (0 -> 1), {np.mean(p01):.4f} (1 -> 0); realised gamma "
+              + ", ".join(f"{x:.4f}" for x in g.mean(1)))
+    else:
+        print(f"rate without the decay gates: {o['control_rate_no_decay_gates']:+.3f}")
 
 
 if __name__ == "__main__":

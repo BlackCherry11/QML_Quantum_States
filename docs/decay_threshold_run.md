@@ -97,7 +97,7 @@ Figure: `results/decay_run/kingston_20261227/decay_threshold.png`. Numbers: `ana
 1. **Slope: 0.971 [0.966, 0.975].** Within the 0.05 allowed beforehand, so not a refutation, but the interval excludes 1: the measured loss is
    about 3% shallower than log2(1 - gamma). All eight sites are below 1 (0.955 to 0.990), and leaving out gamma = 0 changes nothing
    (0.974). The noise model does not predict it (0.998 to 1.003). A decay slightly weaker than the set gamma would do it; we have not
-   identified the cause.
+   identified the cause. (The follow-up at the end finds one: slightly less decay is applied than set.)
 2. **Product rule: holds.** The n = 8 signal agrees with the product of the per-site contrasts at every gamma (largest gap 1.2
    standard errors). Over all 18 settings the largest gap is 2.7.
 3. **Flag ignored: as predicted.** The two-copy learner beats the single-copy cost at gamma = 0.35 and loses at 0.6. At 0.5 the interval contains
@@ -121,8 +121,69 @@ Two items, about 6 of the expected 20 minutes. Keep every job near 40 s of circu
 
 1. The same design on a second chip (ibm_fez) or another day, with gamma = 0.4 and 0.45 added: about 190 s billed. It pins the crossing
    down and shows whether the 3% slope deficit is the chip or the circuit.
-2. n = 12 with the flag used, gamma = 0, 0.35, 0.5, 0.6: about 120 to 150 s billed. Single-copy learners need roughly 6,000 copies there, so the
-   growth with n can be read from n = 4, 8, 12.
+2. (Replaced: the follow-up below measured the growth with n up to 16.)
 
 Before either: calibrate the realised gamma per site with single-copy shots, which costs a few seconds and tests the explanation in
 point 1.
+
+## Follow-up: growth with size (fixed 2026-12-27, before submission)
+
+**Question.** The first run compares learners at n = 8 only. The claim is about growth with n: does the flagged two-copy learner keep growing slowly
+when half the energy is lost, up to 16 qubits, where a single-copy learner needs about 97,000 copies?
+
+**Design.** 16 separate A-B-E lines on ibm_kingston (48 qubits, chosen as before). gamma = 0.2 and 0.5. Tasks of n = 16, 8 (60 per gamma, 512 snapshots),
+4 (60, 128) and 2 (64, 64), all from the same circuit. Flag ignored and flag used come from the same shots. The job is sent twice with different random
+tasks (seeds 2041 and 2042), 27 s of circuits each, about 65 s billed in total. Each job is a full experiment alone; a failed one is not replaced.
+2,000 extra shots per job prepare the helper directly in |0> or |1>, to measure its readout error. That separates a decay
+weaker than set from a helper that misses decays, the two readings of the 3% slope deficit.
+
+**Predicted copies for 70%** (both jobs together, same three noise levels; `results/decay_run/kingston_20261227_size/prediction.json`). ">1024" means not reached.
+
+| gamma, flag | n = 2 | n = 4 | n = 8 | n = 16 |
+|---|---|---|---|---|
+| 0.2, ignored | 2.2 / 2.6 / 3.0 | 3.6 / 4.9 / 7.6 | 13 / 21 / 40 | 130 / 417 / 783 |
+| 0.2, used | 2 / 2 / 2 | 2.6 / 3.1 / 3.9 | 3.4 / 4.7 / 8.8 | 7.4 / 17 / 50 |
+| 0.5, ignored | 6.7 / 7.3 / 7.9 | 24 / 28 / 34 | 458 / 649 / 1020 | >1024 at all three |
+| 0.5, used | 2 / 2 / 2 | 3.4 / 4.0 / 5.3 | 8.2 / 12 / 25 | 62 / 176 / 591 |
+| single copy (simulated, noiseless, likelihood decoder) | 7.5 | 25 | 380 | about 97,000 |
+
+**What would count against the claim.**
+1. At gamma = 0.5 with the flag, n = 16 not reached with 1,024 copies.
+2. At gamma = 0.5 without the flag, n = 16 reached with 1,024 copies: the theorem's loss of advantage would then be wrong here.
+3. At gamma = 0.2, n = 16 without the flag not reached with 1,024.
+4. For the deficit: if the realised gamma, corrected for helper readout, equals the set value within its error, a weaker decay is not the cause.
+
+### Result (2026-12-27, two jobs, 32 s billed each)
+
+Figure: `results/decay_run/kingston_20261227_size/growth_with_size.png`; numbers in `analysis.json` beside it. Copies for 70%, 95% intervals in brackets.
+
+| gamma, flag | n = 2 | n = 4 | n = 8 | n = 16 |
+|---|---|---|---|---|
+| 0.2, ignored | 2.6 [2, 3.3] | 3.7 [3.2, 5.1] | 18 [16, 23] | 363 [219, 681] |
+| 0.2, used | 2 [2, 2] | 2.8 [2.4, 3.2] | 4.5 [3.6, 5.7] | 20 [17, 23] |
+| 0.5, ignored | 6.2 [4.5, 7.5] | 27 [19, 37] | 589 [339, -] | not reached with 1,024 |
+| 0.5, used | 2 [2, 2.5] | 4.2 [3.5, 5.2] | 12.5 [9.4, 14.5] | 203 [144, 277] |
+| single copy (simulated, noiseless) | 7.5 | 25 | 380 | about 97,000 |
+
+1. **The flagged advantage grows with size.** With half the energy lost, 16 qubits need 203 copies, about 480 times fewer than the noiseless single-copy
+   learner (350 to 670 times over the interval); at 8 qubits the factor is about 30. From n = 8 to 16 the flagged cost doubles about every two qubits,
+   the single-copy cost every qubit.
+2. **Without the flag there is no visible advantage at gamma = 0.5.** The cost is level with the single-copy one at n = 2, 4 and 8, and n = 16 stays at chance (50%) with 1,024 copies.
+3. At gamma = 0.2 both versions win at 16 qubits.
+4. None of the first three outcomes listed as counting against the claim occurred. The results lie within the range spanned by the three
+   predictions, except n = 2 at gamma = 0.5 without the flag, slightly below it (6.2 against 6.7) and inside its interval.
+5. **The product rule holds at n = 16:** signal 0.060 +- 0.004 against 0.064 from the product of the site contrasts at gamma = 0.2. At gamma = 0.5 the expected
+   0.003 is below the resolution, so that setting tests nothing.
+
+**The slope deficit.** It repeats on 16 lines: 0.974 [0.966, 0.982] between gamma = 0.2 and 0.5. The helper misses 1.44% of |1> and reports 0.73% of |0> as |1>.
+Corrected for this, the decay actually applied is 0.2024 [0.2009, 0.2040] for 0.2 and 0.4925 [0.4907, 0.4944] for 0.5, which implies a slope of
+0.962 [0.955, 0.969]. The noise model expects 0.4999 at 0.5 (0.496 with 0.8% wrong starts), so missed readouts are not the explanation: at 0.5 the gates apply slightly less decay than set, by enough to
+account for the deficit. Why the gates do so (for example a small systematic angle error) is not established. In the first run no helper calibration was taken, so there this
+explanation is an inference. (`experiments/realised_decay.py`)
+
+**What this does not show.**
+- The decay is applied by gates and the flag comes from reading the helper qubit. A stored qubit that decays by itself gives no such flag unless it is encoded.
+- The 16-qubit states are random Pauli states made as mixtures of product states, not entangled states.
+- The single-copy cost is simulated for random Clifford shadows (`experiments/single_copy_reference.py`), not measured on the chip.
+- The two-copy decoder is calibrated with known-answer data from the same jobs. Those shots are not counted as copies.
+- One chip, one day, 16 lines chosen for low error.
