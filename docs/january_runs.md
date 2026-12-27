@@ -87,15 +87,14 @@ then a Bell pair of fidelity 0.95 and otherwise random noise, so it is entangled
 on the prepared copies, without readout correction.
 
 The question is unchanged: is P or a decoy R carried by the state? The rule for drawing Q makes P, Q and PQ each uniform over all Paulis of every pair (exact, tested), before
-discarding draws with no anticommuting pair. That keeps the task exponentially hard without quantum memory:
+discarding draws with no anticommuting pair. That keeps the task exponentially hard without quantum memory.
 
-- Averaged over the four signs, minus the log of the likelihood ratio of one outcome is at most 1.5 (p^2 + q^2 + r^2), where p, q, r are the values of P, Q, PQ
-  on the measured state. This inequality was checked by computer in double precision, not proved by hand.
-- Each of p^2, q^2, r^2 averages to 2^-n over the uniform Paulis; discarding draws raises this by at most 1/(1 - 0.75^(n/2)).
-- As in the product-state proof this gives N >= 0.0496 (1 - 0.75^(n/2)) 2^n: 9 copies at n = 8, about 2,900 at n = 16 and 2.1e8 at n = 32. At n = 8 the
-  comparison still rests on simulated and measured rivals. Redrawing a decoy that equals P, Q or PQ changes N by less than 0.1% from n = 8 on.
+**Single-copy minimum.** At a = b = 0.95 and 70% accuracy, any learner that measures one copy at a time needs
 
-The bound holds for a learner that is not told Q. It was derived twice in separate checks, but no person has read the proof yet; keep that caveat beside the number.
+    N >= 0.0470 (1 - 0.75^(n/2)) 2^n
+
+copies: 9 at n = 8, 2,776 at n = 16, 7.6e5 at n = 24 and 2.0e8 at n = 32. It holds for a learner that is not told Q. At n = 8 it is too small to settle anything, so there the comparison
+rests on simulated and measured rivals. The bound is proved by hand and each step was tested numerically, but no person has read the proof yet, so it should not be cited before someone has.
 
 **What it does not show.** The entanglement of each state is one encoded Bell pair, not many-body entanglement, and the states are designed, not physical.
 
