@@ -1,0 +1,21 @@
+device,source,rate
+ibm_pittsburgh,all,-0.03472
+ibm_pittsburgh,2q gate only,-0.00445
+ibm_pittsburgh,1q gates only,-0.00546
+ibm_pittsburgh,readout only,-0.02476
+ibm_pittsburgh,T1/T2 during circuit only,-0.00245
+ibm_boston,all,-0.03318
+ibm_boston,2q gate only,-0.00367
+ibm_boston,1q gates only,-0.00395
+ibm_boston,readout only,-0.02547
+ibm_boston,T1/T2 during circuit only,-0.00213
+ibm_fez,all,-0.06222
+ibm_fez,2q gate only,-0.01104
+ibm_fez,1q gates only,-0.00628
+ibm_fez,readout only,-0.04473
+ibm_fez,T1/T2 during circuit only,-0.00631
+ibm_brisbane,all,-0.12508
+ibm_brisbane,2q gate only,-0.02226
+ibm_brisbane,1q gates only,-0.00596
+ibm_brisbane,readout only,-0.09889
+ibm_brisbane,T1/T2 during circuit only,-0.01578

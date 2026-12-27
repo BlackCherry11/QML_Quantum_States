@@ -1,0 +1,13 @@
+{
+ "backend": "ibm_kingston",
+ "fake": null,
+ "n": 8,
+ "tasks": 250,
+ "snapshots": 64,
+ "est_qpu_s": 10.07808,
+ "created_utc": "20261213T141533Z",
+ "job_ids": [
+  "dcfah1l97ukc738tkedg"
+ ],
+ "qpu_usage_s": 12
+}

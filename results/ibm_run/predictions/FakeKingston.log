@@ -1,0 +1,52 @@
+backend: fake_kingston
+pairs (A, B=stored):
+  151-150  e2=1.96e-03  ro_A=0.415% ro_B=0.781%  T1_B=363us  T2_B=428us  rate@0=-0.045  rate@100us=-0.581
+   94- 95  e2=1.24e-03  ro_A=2.588% ro_B=1.074%  T1_B=365us  T2_B=521us  rate@0=-0.118  rate@100us=-0.593
+   55- 59  e2=1.06e-03  ro_A=1.172% ro_B=0.623%  T1_B=311us  T2_B=473us  rate@0=-0.059  rate@100us=-0.596
+   49- 50  e2=1.64e-03  ro_A=1.367% ro_B=0.183%  T1_B=360us  T2_B=406us  rate@0=-0.058  rate@100us=-0.614
+ISA circuit (t=0): {'rz': 40, 'sx': 28, 'measure': 8, 'cz': 4, 'barrier': 2}, parameters 16
+executions: 76800 per storage time x 13 = 998400
+circuit durations (us): 2.5, 27.5, 52.5, 77.5, 102.5, 127.5, 152.5, 177.5, 202.5, 227.5, 252.5, 277.5, 302.5
+estimated QPU time: 404 s = 6.73 min (rep_delay 250 us); IBM quick rule 2 + 0.00035 x executions = 351 s + storage time
+run folder: results/ibm_run/predictions/FakeKingston/fake_kingston_20261212T170151Z
+not submitted (pass --submit to run on IBM hardware)
+t_mem    0.0 us: rate_pred=-0.07014, c70_pred=2, c90_pred=7.658
+t_mem   25.0 us: rate_pred=-0.2016, c70_pred=2.407, c90_pred=12.31
+t_mem   50.0 us: rate_pred=-0.333, c70_pred=3.571, c90_pred=18.51
+t_mem   75.0 us: rate_pred=-0.4645, c70_pred=4.836, c90_pred=27.96
+t_mem  100.0 us: rate_pred=-0.5959, c70_pred=6.519, c90_pred=41.72
+t_mem  125.0 us: rate_pred=-0.7274, c70_pred=9.211, c90_pred=66.32
+t_mem  150.0 us: rate_pred=-0.8588, c70_pred=13.44, c90_pred=98.05
+t_mem  175.0 us: rate_pred=-0.9903, c70_pred=20.53, c90_pred=147.2
+t_mem  200.0 us: rate_pred=-1.122, c70_pred=28.65, c90_pred=225.1
+t_mem  225.0 us: rate_pred=-1.253, c70_pred=36.15, c90_pred=355.7
+t_mem  250.0 us: rate_pred=-1.385, c70_pred=55.64, c90_pred=nan
+t_mem  275.0 us: rate_pred=-1.516, c70_pred=76.55, c90_pred=nan
+t_mem  300.0 us: rate_pred=-1.648, c70_pred=119.1, c90_pred=nan
+# Run fake_kingston_20261212T170151Z
+
+Backend fake_kingston (local noisy simulation of the calibration snapshot), n = 4, 300 tasks x 256 snapshots per storage time, dynamical decoupling off. Estimated QPU time 6.7 min.
+
+Qubit pairs (A, B = stored): 151-150, 94-95, 55-59, 49-50
+
+Single-copy baseline (noiseless Clifford shadows, n = 4): 26 copies for 70%, 69 for 90%.
+
+| storage (us) | rate (pred) | signal pred | signal meas | c70 pred | c70 meas (68% CI) | c90 pred | c90 meas |
+|---|---|---|---|---|---|---|---|
+| 0 | -0.070 | 0.819 | - | 2.0 | - | 7.7 | - |
+| 25 | -0.202 | 0.684 | - | 2.4 | - | 12.3 | - |
+| 50 | -0.333 | 0.573 | - | 3.6 | - | 18.5 | - |
+| 75 | -0.464 | 0.482 | - | 4.8 | - | 28.0 | - |
+| 100 | -0.596 | 0.406 | - | 6.5 | - | 41.7 | - |
+| 125 | -0.727 | 0.343 | - | 9.2 | - | 66.3 | - |
+| 150 | -0.859 | 0.291 | - | 13.4 | - | 98.1 | - |
+| 175 | -0.990 | 0.247 | - | 20.5 | - | 147.2 | - |
+| 200 | -1.122 | 0.211 | - | 28.6 | - | 225.1 | - |
+| 225 | -1.253 | 0.181 | - | 36.2 | - | 355.7 | - |
+| 250 | -1.385 | 0.155 | - | 55.6 | - | nan | - |
+| 275 | -1.516 | 0.134 | - | 76.6 | - | nan | - |
+| 300 | -1.648 | 0.116 | - | 119.1 | - | nan | - |
+
+Predicted crossing with the single-copy baseline: 70%: 193 us, 90%: 127 us.
+
+nan = target not reached within the copies available per task (512).
