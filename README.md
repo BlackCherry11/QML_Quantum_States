@@ -187,7 +187,8 @@ shadows) and fails at 0.6. If each decay is flagged, 34 copies are enough at gam
 bracketed, not pinned down.
 
 A follow-up measured the growth with size. With half the energy lost and each decay flagged, 16 qubits need 203 copies (144 to
-277), against about 97,000 for simulated noiseless single-copy shadows. Without the flag, 1,024 copies are not enough. The flag
+277). Any single-copy learner provably needs at least 12,564 (Huang et al. 2022, Theorem 7, extended to our signal strength), and simulated noiseless
+single-copy shadows need about 97,000. Without the flag, 1,024 copies are not enough. The flag
 comes from reading a helper qubit, so a stored qubit that decays by itself would need an encoding to provide one.
 
 ![decay threshold](results/decay_run/kingston_20261227/decay_threshold.png)

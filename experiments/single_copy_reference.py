@@ -25,7 +25,12 @@ def copies70(n, rng):
     return float("inf")
 
 
+def proven_minimum(n, accuracy=0.7, a=A):
+    """Copies any single-copy learner needs, adaptive or not: Huang et al. 2022, Theorem 7, for general a."""
+    return (2 ** n + 1) * -np.log(1.5 - accuracy) / (-0.5 * np.log(1 - a ** 2))
+
+
 if __name__ == "__main__":
     rng = np.random.default_rng(0)
     for n in (2, 4, 8, 16):
-        print(f"n = {n}: {copies70(n, rng):.3g} copies")
+        print(f"n = {n}: {copies70(n, rng):.3g} copies, proven minimum {proven_minimum(n):.5g}")

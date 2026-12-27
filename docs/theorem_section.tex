@@ -21,7 +21,7 @@
 
 \title{Two-copy learning with a noisy quantum memory:\\ a threshold theorem for non-unital and flagged memories}
 \author{Sai Raghavendra Kunchala \and Edwin Joseph Jayan}
-\date{15 December 2026}
+\date{27 December 2026}
 
 \begin{document}
 \maketitle
@@ -30,11 +30,11 @@
 In the task of Huang et al.\ (2022), a learner that stores one copy of an unknown state and measures it jointly with a
 fresh copy needs exponentially fewer copies than any single-copy learner. We ask when this advantage survives noise on
 the stored copy. For Pauli memory noise, Chen et al.\ (2026) showed that Bell sampling keeps the advantage exactly when the
-geometric mean of the squared Pauli eigenvalues of the noise exceeds $1/4$ per qubit. We extend this rule, with matching
+product of the three Pauli eigenvalues of the noise exceeds $1/4$ in absolute value on every qubit. We extend this rule, with matching
 upper and lower bounds, to memories that are non-unital (energy relaxation, $T_1$) and to encoded memories that return a
-classical flag (erasure codes such as dual-rail). The extra information channels that non-unital and flagged memories open
-never carry an exponential advantage. For a fixed memory channel, no non-adaptive pair measurement beats Bell sampling on
-Pauli memories, nor on erasure-then-Pauli memories, which include dual-rail and one-hot codes with equal dephasing. We
+classical flag (erasure codes such as dual-rail); for Pauli noise with syndromes the flagged rule is already theirs. The extra information channels that non-unital and flagged memories open
+never carry an exponential advantage. For a fixed memory channel, no non-adaptive pair measurement beats Bell sampling in the
+exponent on Pauli memories, nor on erasure-then-Pauli memories, which include dual-rail and one-hot codes with equal dephasing. We
 give closed forms for thermal relaxation, for dephased erasure codes, and for coherent phase errors, including the
 conditions under which an erasure code helps at all.
 \end{abstract}
@@ -91,11 +91,12 @@ when the flag statistics depend on the stored state, and $\beta\ne0$ only when t
 
 \paragraph{Prior result (credit).} For per-qubit \emph{Pauli} memory noise with eigenvalues $\lambda_X,\lambda_Y,\lambda_Z$
 and no flags, $\mu=\lambda^2$, $\alpha=\beta=\xi=0$ off the identity, and the rule $r_\mu>-1$ reads
-$(\lambda_X\lambda_Y\lambda_Z)^{1/2}>1/2$, the geometric mean of the letter factors $\lambda_\ell^2$ exceeding $1/4$.
+$(\lambda_X\lambda_Y\lambda_Z)^{1/2}>1/2$, that is, the geometric mean of the four letter factors $1,\lambda_X^2,\lambda_Y^2,\lambda_Z^2$ exceeding $1/2$.
 This geometric-mean rule for Bell sampling is due to Chen et al.~\cite{chen2026} (their Eq.~(2)), who state it for
 channel learning with Pauli noise on the memory, together with an arithmetic-mean converse
-($\lambda_X^2+\lambda_Y^2+\lambda_Z^2\le1$) for all entangled-probe protocols. What follows extends their Bell-sampling
-rule to non-unital and flagged memories in the two-copy state-learning task, and adds a typical-Pauli converse.
+($\lambda_X^2+\lambda_Y^2+\lambda_Z^2\le1$) for all protocols whose memory marginal is maximally mixed. Their letter factor for codes with syndromes $s$,
+$\sum_sq_s\lambda_{\ell,s}^2$ (their Eq.~(17)), is our $\mu$ when the memory is a Pauli channel with flags. What follows extends the
+rule to non-unital memories and to flags that do not come from Pauli noise, in the two-copy state-learning task, and adds a typical-Pauli converse.
 
 \section{The Bell data and its $\chi^2$}
 
@@ -208,6 +209,15 @@ $\sum_P\tr(M_xP)^2=2^n\tr M_x^2\le2^n(\tr M_x)^2$ (sum over all $4^n$ Paulis), w
 fraction $2^{-n\delta/2}$ of Paulis; conclude as in the converse above.
 \end{proof}
 
+\begin{remark}[explicit cost, adaptive learners]\label{rem:explicit}
+Huang et al.~\cite{huang2022} (their Theorem~7) prove an explicit bound for this task at $a_0=0.9$ that also holds for adaptive single-copy learners.
+Their argument gives, for any $0<a_0<1$,
+\[
+N_\alpha\ \ge\ \frac{2^n+1}{\kappa}\,\ln\frac1{3/2-\alpha},\qquad \kappa=-\tfrac12\ln(1-a_0^2).
+\]
+At $a_0=0.95$ and $\alpha=0.7$ this is $0.192\,(2^n+1)$: 49 copies at $n=8$ and $12{,}564$ at $n=16$.
+\end{remark}
+
 \section{Any pair measurement, fixed memory}
 
 Now let the stored copy go through any channel $\N$ (encoder, noise, any output system, flags included), and let round
@@ -251,7 +261,8 @@ measurement is one such POVM, and Lemma~\ref{lem:sld} applied letter by letter g
 For per-qubit Pauli noise, $\tau=I/2^n$ and $D_P=\lambda_PP/2^n$, so $\mu_{1/2}=\lambda_P^2=\mu$ and $r_{1/2}=r_\mu$.
 Theorem~\ref{thm:bell} gives the geometric-mean threshold $(\lambda_X\lambda_Y\lambda_Z)^{1/2}=1/2$ of~\cite{chen2026}
 for the state task, and Theorem~\ref{thm:any} shows that for a fixed Pauli memory no non-adaptive pair measurement beats
-Bell sampling in the exponent.
+Bell sampling in the exponent. The memory includes anything done to the copy before storage: rotating the qubit first gives a different memory
+channel, and Chen et al.\ show that this can do better.
 \end{corollary}
 
 \begin{corollary}[thermal relaxation]\label{cor:relax}
@@ -268,6 +279,13 @@ and the advantage survives storage up to $t^*=\ln2\,/\,(1/T_2+1/(2T_1))$; for pu
 The transfer matrix is diagonal on $X,Y,Z$ with entries $e^{-t/T_2},e^{-t/T_2},e^{-t/T_1}$ and has $T[Z,0]=1-e^{-t/T_1}$;
 the latter enters only $\beta$, which Lemma~\ref{lem:extra} makes irrelevant. Average $\log_2\mu$ over $I,X,Y,Z$.
 \end{proof}
+
+\begin{remark}[rotating the qubit before storage]\label{rem:frame}
+These numbers are for a qubit stored without rotation. For pure amplitude damping put $u=\sqrt{1-\gamma}$ and $q=\sqrt{(1-\gamma)/(1+\gamma)}$. With any
+rotation before storage and any rotation after it, the three Bell contrasts have a sum of at most $2u+u^2$, so their product is largest when each equals $(2u+u^2)/3$, and the
+Bell threshold moves from $\gamma=1/2$ to $0.510$. The three values of $\mu_{1/2}$ always sum to $2q+q^2$, so the limit of Theorem~\ref{thm:any} for any pair
+measurement moves from $3/5$ to $0.625$.
+\end{remark}
 
 \begin{corollary}[erasure-then-Pauli memories]\label{cor:erasure}
 Suppose an isometric encoding $\mathcal E$ into a code space $\mathcal C$ and a memory with
@@ -305,6 +323,9 @@ diagonal in the single-excitation basis ($\mu=e^{-t/T_1}$) and 12 are off-diagon
 divide the mean of $\log_2\mu$ over the 16 letters by $k=2$. Compare the coefficients of $t/T_1$ and $t/T_\phi$.
 \end{proof}
 
+Treated as a Pauli channel with an erasure flag, the logical memory of a dual-rail or one-hot code also follows from Eq.~(17) of~\cite{chen2026}; the optimality in
+Corollary~\ref{cor:erasure} does not.
+
 The point of Corollary~\ref{cor:help} is that erasure codes turn $T_1$ decay into a flag but multiply the exposure to
 dephasing, so whether they help is set by $T_2/T_1$ alone, before any gate cost. For pure amplitude damping
 ($T_\phi=\infty$) both always help, which is what earlier simulations found.
@@ -327,14 +348,15 @@ conjugated by the same unitary.
 \item \emph{Proved:} Lemmas~\ref{lem:law}--\ref{lem:sld}, Theorems~\ref{thm:bell}--\ref{thm:any},
 Proposition~\ref{prop:single}, Corollaries~\ref{cor:pauli}--\ref{cor:phase}.
 \item \emph{Cited:} the $\Omega(2^n)$ bound for adaptive single-copy learners and the $O(2^n)$ Clifford-shadow upper
-bound; the geometric-mean rule for Pauli memories~\cite{chen2026}.
+bound; the geometric-mean rule for Pauli memories, with or without syndromes~\cite{chen2026}.
 \item \emph{Heterogeneous qubits.} If blocks are independent but not identical (real chips), Lemma~\ref{lem:typ} still
 holds with $r_x$ replaced by the average over blocks, provided $\log_2x$ is bounded; so the rate of a device is the mean
 of its blocks' rates.
 \item \emph{Open:} adaptive pair protocols and protocols storing several copies; an encoder-independent converse for
 amplitude damping (the analogue of the conjecture in~\cite{chen2026}); whether any measurement beats Bell sampling for
 bare amplitude damping when $\gamma\in(1/2,3/5)$, where Theorem~\ref{thm:any} gives $\gamma=3/5$ as the limit for any pair
-protocol; noise on both copies and in the Bell measurement (assumption A2).
+protocol without rotation; matching rates when the fresh copy and the Bell measurement are noisy too. (The converse of Theorem~\ref{thm:any} still holds there, since such
+noise only turns one POVM into another, but it need not be tight.)
 \end{itemize}
 
 \begin{thebibliography}{9}

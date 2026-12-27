@@ -14,14 +14,15 @@ also proves a weaker bound that holds for every measurement on the stored and fr
 | **Lemma 3.** The two extra information channels that non-unital and flagged memories open (flag statistics alone, and the decayed copy acting as a known reference) always have rate $\le -1$. They can never carry an exponential advantage. | proved |
 | **Theorem 2.** For a fixed memory channel, *any* pair measurement chosen in advance (not only Bell) needs at least $2^{(\min(1,-r_{1/2})-o(1))n}$ copies, where $r_{1/2}\ge r_\mu$ is built from the quantum $\chi^2_{1/2}$ divergence. | proved (non-adaptive protocols) |
 | **Corollary 3.** For Pauli memories, and for perfect erasure memories (dual-rail, one-hot), $r_{1/2}=r_\mu$, so Bell sampling is exponent-optimal and the threshold $r_\mu=-1$ is exact among all such protocols. | proved |
-| Bare amplitude damping: Bell threshold $\gamma^*=1/2$. No pair protocol can beat single-copy learners for $\gamma\ge 3/5$. The window $[0.5,0.6)$ is open. A per-Pauli optimal-measurement estimate narrows it to about $[0.5,0.57)$. | proved, last part heuristic |
+| Bare amplitude damping: Bell threshold $\gamma^*=1/2$. No pair protocol can beat single-copy learners for $\gamma\ge 3/5$. The window $[0.5,0.6)$ is open. Both numbers are for a qubit stored without rotation; rotating it first moves them to 0.510 and 0.625 (section 6.4). | proved |
 | Finite $n$: $r^*(n)\approx -1 - z_\alpha\sigma/\sqrt n$ explains why 70% thresholds approach the limit from above and 90% thresholds from below. It matches the measured thresholds to within 0.017 at $n\ge4$. A semi-analytic model matches them to within 0.005. | heuristic (CLT), checked |
 | Chen et al.'s $\lambda_X^2+\lambda_Y^2+\lambda_Z^2\le1$ is a P-averaged converse (an arithmetic mean). The geometric mean for Bell sampling is **already in Chen et al.** (their Eq. 2) for Pauli noise and channel learning. | reconciled, see section 8 |
 
 Important correction to earlier notes. We had read Chen et al.'s rule as conflicting with ours. It does not. Chen et al. state
 both means for Pauli memory noise: the geometric mean for what Bell sampling achieves, and the arithmetic mean for what no
 entangled-probe protocol can beat. So the geometric-mean rule itself is **not new**. What is new here is (i) its extension, with
-matching upper and lower bounds, to non-unital and flagged (encoded) memories in the two-copy *state*-learning task, (ii) Theorem 2,
+matching upper and lower bounds, to non-unital memories and to flags that do not come from Pauli noise, in the two-copy *state*-learning task (their Eq. (17) is already
+the flagged rule for Pauli noise with syndromes), (ii) Theorem 2,
 a typical-Pauli converse over all pair measurements for a fixed memory, which for Pauli memories shows that Bell sampling cannot be
 beaten without changing the memory channel (encoding, frame) or adapting, and (iii) the amplitude-damping numbers $1/2$ and $3/5$
 and the optimality of erasure encodings.
@@ -71,8 +72,10 @@ $\sum_P \mathrm{tr}(M_xP)^2=2^n\mathrm{tr}M_x^2\le 2^n(\mathrm{tr}M_x)^2$ (sum o
 $\sum_{P\ne I}\chi^2(p_P\|p_0)\le a^2\sum_x\mathrm{tr}M_x=a^2 2^n$, so $\mathbb E_{P\ne I}\chi^2\le a^2 2^n/(4^n-1)$. The rest is the
 argument of step (C) below with $\theta=2^{-n(1-\delta/2)}$. $\square$
 
-Adaptive single-copy learners also need $\Omega(2^n)$ (Huang et al. 2022, Chen–Cotler–Huang–Li 2021, Chen–Gong–Ye 2024). We cite this
-and do not re-derive it for the exact pair variant of the task.
+Adaptive single-copy learners also need $\Omega(2^n)$ (Huang et al. 2022, Chen–Cotler–Huang–Li 2021, Chen–Gong–Ye 2024). For exactly this pair task,
+Theorem 7 of Huang et al. gives an explicit bound at $a_0=0.9$. The same argument for general $a_0$ gives
+$N_\alpha\ge\frac{2^n+1}{\kappa}\ln\frac{1}{3/2-\alpha}$ with $\kappa=-\tfrac12\ln(1-a_0^2)$. At $a_0=0.95$ and 70% accuracy that is $0.192\,(2^n+1)$: 49 copies
+at $n=8$ and 12,564 at $n=16$ (`experiments/single_copy_reference.py`).
 
 ## 3. The exact law of the Bell data, and its $\chi^2$
 
@@ -221,10 +224,19 @@ $\tau=\mathrm{diag}(1+\gamma,1-\gamma)/2$.
 **6.3 The open window (heuristic).** Between $\gamma=0.5$ and $0.6$, Theorem 2 does not rule out a measurement that beats Bell sampling
 by using the non-unital part. As a tighter estimate we computed the exact per-Pauli SLD value $\mathrm{tr}(X_3L)$ (the best $\chi^2$ of a
 measurement tailored to that one Pauli, which upper-bounds every fixed measurement) for random Paulis up to $n=9$
-(`experiments/sld_rate_ad.py`). Fitted per-qubit slopes are $-0.85$ ($\gamma=0.5$), $-0.95$ (0.55), $-1.00$ (0.57) and $-1.08$ (0.6). So no pair
-protocol beats single-copy learners beyond $\gamma\approx0.57$. This is a Monte Carlo fit, not a proof, because the SLD value is not multiplicative.
-Whether anything beats Bell sampling for $\gamma\in(0.5,0.57)$ is **open**. A measurement that does would have to use the
+(`experiments/sld_rate_ad.py`). Fitted per-qubit slopes at these sizes are $-0.85$ ($\gamma=0.5$), $-0.95$ (0.55), $-1.00$ (0.57) and $-1.08$ (0.6).
+
+**Correction (2026-12-27).** An earlier version read these slopes as a limit near $\gamma=0.57$. That was a small-size effect. For a Pauli with $m$ letters X or Y,
+the SLD value is $\mu_{1/2}(P)$ times $\mathbb E\,\mathrm{sech}(LW_m/2)$, with $L=\ln\frac{1+\gamma}{1-\gamma}$ and $W_m$ a simple random walk of $m$ steps. That
+factor falls only like $m^{-1/2}$, so the exponent is $r_{1/2}$ and the limit is again $\gamma=0.6$. The script now evaluates this exactly at large $n$.
+
+Whether anything beats Bell sampling for $\gamma\in(0.5,0.6)$ is **open**. A measurement that does would have to use the
 $I\to I+\gamma Z$ part on typical, mostly non-Z-type, Paulis.
+
+**6.4 Rotating the qubit before storage.** A rotation before storage changes the memory channel, so it has its own thresholds. With $u=\sqrt{1-\gamma}$, the three
+Bell contrasts have a sum of at most $2u+u^2$ (the sum of the singular values of the Bloch matrix) for any rotations before and after storage. Their product is
+largest when each is $(2u+u^2)/3$, which moves the Bell threshold from 0.500 to 0.510, the value training found in study 2. The three values of $\mu_{1/2}$ always sum to
+$2q+q^2$, so the limit for any pair measurement moves from 0.600 to 0.625.
 
 ## 7. Checks against the numerics
 
@@ -275,18 +287,19 @@ sampling achieves the **geometric** mean $\mu=(G_IG_XG_YG_Z)^{1/4}$ of the lette
 converse bounds the $P$-averaged $\chi^2$, $\mathbb E_P\chi^2\le(2^nK-1)/(4^n-1)$, with $K=\kappa^m$ and $\kappa=(1+\sum\lambda^2)/2$ for maximally
 mixed memory marginals. This is an **arithmetic** mean of the same letter factors, so no entangled-probe protocol gains when
 $\sum\lambda^2\le1$. They conjecture this for all protocols (Rényi-2 coherent-information additivity) and show that frames and codes move towards it.
-Amplitude damping is listed as future work.
+Amplitude damping is listed as future work. For stabilizer codes their letter factor is $\sum_sq_s\lambda_{\ell,s}^2$ over syndromes $s$ (their Eq. (17)). This is our $\mu$
+for a Pauli memory with flags, and it gives the dual-rail and one-hot thresholds too once an erasure is written as a flagged Pauli error.
 
 How it fits with this note:
 
 1. **Same rule for Bell sampling.** Our $r_\mu=-1$ is their $\mu=1/2$ for Pauli noise, transferred from channel learning to the two-copy state
-   task. Theorem 1 extends it, with a matching converse for the Bell+flag learner, to non-unital and flagged memories.
+   task. Theorem 1 extends it, with a matching converse for the Bell+flag learner, to non-unital memories and non-Pauli flags.
 2. **Why their converse is the arithmetic mean.** Bounding $\mathbb E_P\chi^2(P)$ weights each Pauli by its signal. That average is dominated by
    exponentially rare low-weight Paulis ($\mathbb E_P\lambda_P^2=((1+\sum\lambda^2)/4)^n$, while a typical Pauli has $\lambda_P^2\approx2^{n\,\mathbb E\log_2\lambda^2}$).
    A fixed-accuracy task needs a constant fraction of *typical* Paulis, which is why the geometric mean appears. By Jensen the arithmetic
    threshold is the more permissive one (0.586 against 0.5 for twirled AD).
 3. **What Theorem 2 adds.** For a *fixed* memory channel and non-adaptive pair measurements, a typical-Pauli bound (instead of the $P$-average)
-   closes the gap completely for Pauli memories: nothing beats Bell sampling (Corollary 3a). In their language, the beige region of their Fig. 1b
+   closes the gap completely for a given Pauli memory: nothing beats Bell sampling in the exponent (Corollary 3a). In their language, the beige region of their Fig. 1b
    (advantage possible but not with Bell sampling) can only be reached by changing the memory channel (frames, codes, which is exactly what they
    do), or possibly by adaptivity or by storing several copies. This is consistent with their findings, and it is a sharper statement than theirs about
    unencoded memories. Caveat: their task and ours differ (channel vs state learning). The same argument carries over to their Bell-probe setting
@@ -297,13 +310,13 @@ How it fits with this note:
 ## 9. Assumptions, limits, open problems
 
 - **Proved:** Lemmas 1–6, Theorems 1–2, Corollary 3, Proposition 0(b), and the closed forms of section 6.
-- **Cited, not re-derived:** the $\Omega(2^n)$ lower bound for *adaptive* single-copy learners on this exact pair task, and the $O(2^n)$ Clifford-shadow upper bound.
-- **Heuristic:** the finite-$n$ CLT formula (7.3) and the $\gamma\approx0.57$ SLD estimate (6.3).
+- **Cited:** the lower bound for *adaptive* single-copy learners on this exact pair task (Huang et al., Theorem 7), and the $O(2^n)$ Clifford-shadow upper bound.
+- **Heuristic:** the finite-$n$ CLT formula (7.3).
 - **Open:** (i) adaptive pair protocols and protocols that store several copies (Theorem 2 needs non-adaptivity). (ii) An encoder-independent converse for
-  amplitude damping (analogue of Chen et al.'s conjecture). (iii) Whether any measurement beats Bell sampling for bare AD in $\gamma\in(0.5,0.57)$, and
+  amplitude damping (analogue of Chen et al.'s conjecture). (iii) Whether any measurement beats Bell sampling for bare AD in $\gamma\in(0.5,0.6)$, and
   whether the trained 1.5-qubit code admits a better decoder (its $r_{1/2}$ is well above $r_\mu$). (iv) Noise on both copies: the Bell rate
-  $\log_2$ of the squared factors ($\gamma^*=1-2^{-1/2}=0.293$) is supported by the semi-analytic check, but the converse
-  above assumes a noiseless fresh copy. With both copies noisy, non-unital Z-type decoys also carry signal (a fraction $\approx2^{-n}$), and we have not
+  $\log_2$ of the squared factors ($\gamma^*=1-2^{-1/2}=0.293$) is supported by the semi-analytic check. The converse of Theorem 2
+  still holds with a noisy fresh copy, since that noise only turns one POVM into another, but it need not be tight. With both copies noisy, non-unital Z-type decoys also carry signal (a fraction $\approx2^{-n}$), and we have not
   bounded this formally. (v) Gate and readout noise in the Bell measurement (A2), and unequal $\gamma$ across qubits (A1).
 - **Learner knowledge (A3):** achievability uses maximum likelihood with the known instrument. The trained logistic decoder reaches the same
   thresholds in simulation, which section 7 checks, but we have not proved that the trained decoder does.
@@ -313,7 +326,7 @@ How it fits with this note:
 ```
 pip install numpy scipy pandas pytest
 PYTHONPATH=src python experiments/check_threshold_theorem.py     # parts a, b, c, about 4 minutes; writes results/theorem/
-python experiments/sld_rate_ad.py                                # section 6.3, about 5 minutes
+python experiments/sld_rate_ad.py                                # section 6.3, about 5 minutes (exact large-n part first)
 PYTHONPATH=src python -m pytest tests/test_threshold_theorem.py
 ```
 

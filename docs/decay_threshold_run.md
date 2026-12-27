@@ -164,11 +164,15 @@ Figure: `results/decay_run/kingston_20261227_size/growth_with_size.png`; numbers
 | 0.5, ignored | 6.2 [4.5, 7.5] | 27 [19, 37] | 589 [339, -] | not reached with 1,024 |
 | 0.5, used | 2 [2, 2.5] | 4.2 [3.5, 5.2] | 12.5 [9.4, 14.5] | 203 [144, 277] |
 | single copy (simulated, noiseless) | 7.5 | 25 | 380 | about 97,000 |
+| proven minimum for any single-copy learner | - | 3.3 | 49 | 12,564 |
 
 1. **The flagged advantage grows with size.** With half the energy lost, 16 qubits need 203 copies, about 480 times fewer than the noiseless single-copy
    learner (350 to 670 times over the interval); at 8 qubits the factor is about 30. From n = 8 to 16 the flagged cost doubles about every two qubits,
-   the single-copy cost every qubit.
+   the single-copy cost every qubit. The simulated learner is not the only possible one. Any single-copy learner, adaptive or not and with perfect copies, provably needs at
+   least 0.192 (2^n + 1) copies (Huang et al. 2022, Theorem 7, extended to a = 0.95; computed after the run). At 16 qubits that is 12,564, so the proven factor is
+   62 (45 to 87); at 8 qubits it is about 4.
 2. **Without the flag there is no visible advantage at gamma = 0.5.** The cost is level with the single-copy one at n = 2, 4 and 8, and n = 16 stays at chance (50%) with 1,024 copies.
+   The n = 16 point alone does not show that the advantage is lost, because a single-copy learner would also fail with 1,024 copies.
 3. At gamma = 0.2 both versions win at 16 qubits.
 4. None of the first three outcomes listed as counting against the claim occurred. The results lie within the range spanned by the three
    predictions, except n = 2 at gamma = 0.5 without the flag, slightly below it (6.2 against 6.7) and inside its interval.
@@ -184,6 +188,6 @@ explanation is an inference. (`experiments/realised_decay.py`)
 **What this does not show.**
 - The decay is applied by gates and the flag comes from reading the helper qubit. A stored qubit that decays by itself gives no such flag unless it is encoded.
 - The 16-qubit states are random Pauli states made as mixtures of product states, not entangled states.
-- The single-copy cost is simulated for random Clifford shadows (`experiments/single_copy_reference.py`), not measured on the chip.
+- The single-copy cost is simulated for random Clifford shadows (`experiments/single_copy_reference.py`), not measured on the chip. The proven minimum needs no simulation.
 - The two-copy decoder is calibrated with known-answer data from the same jobs. Those shots are not counted as copies.
 - One chip, one day, 16 lines chosen for low error.

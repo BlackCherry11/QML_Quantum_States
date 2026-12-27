@@ -102,4 +102,4 @@ Noise level `gamma*` where the advantage disappears (mean of 5 seeds; seed std i
 `NoisyBellTwoCopy` takes any PTM channel, so an encoder `U` before storage and a decoder `U^dag` after it is a change of channel,
 `T -> T_{U^dag} T T_U`. A trained Clifford or small parametrised encoder can then be scored by the same sweep. Point 4 suggests what an
 encoder can and cannot do: a single-qubit frame change cannot raise the geometric mean of the PTM eigenvalues for random Paulis
-(it only permutes X, Y, Z), so a real gain needs multi-qubit encoding or using the non-unital fixed point.
+(it only permutes X, Y, Z; corrected in study 2: a general rotation gives a small gain, threshold 0.510), so a real gain needs multi-qubit encoding or using the non-unital fixed point.
