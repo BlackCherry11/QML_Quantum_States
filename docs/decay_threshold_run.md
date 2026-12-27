@@ -1,6 +1,6 @@
 # Testing the energy-decay threshold on ibm_kingston
 
-This section up to "Result" was written and pushed before the job was submitted.
+Sections "Question" to "Limits" were written and pushed before any data came back. The result follows them.
 
 ## Question
 
@@ -80,3 +80,49 @@ flag ignored 71 / 119 / 298 at gamma = 0.35, 432 / 598 / >1024 at 0.5, >1024 at 
 - Single-copy costs are simulated and noiseless, which favours the single-copy side.
 - Eight sites do not show the large-n limit directly.
 - "Threshold at 1/2" is for ideal gates. Gate error adds r(0) to every rate, so the raw crossing on the chip is earlier.
+
+## Result (2026-12-27, three jobs, 45 s billed each)
+
+Figure: `results/decay_run/kingston_20261227/decay_threshold.png`. Numbers: `analysis.json` beside it. 95% intervals in brackets.
+
+| gamma | r - r(0), measured | theorem | n = 8 copies for 70%, flag ignored | n = 8, flag used |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 2.7 [2, 3.1] | 2.9 [2.2, 3.4] |
+| 0.2 | -0.310 | -0.322 | 17 [12, 19] | 4.3 [3.7, 5.0] |
+| 0.35 | -0.602 | -0.621 | 85 [72, 106] | 6.6 [5.4, 7.8] |
+| 0.5 | -0.966 | -1.000 | 243 [140, 438] | 11 [9, 15] |
+| 0.6 | -1.286 | -1.322 | not reached with 1,024 [872, -] | 23 [18, 27] |
+| 0.7 | -1.688 | -1.737 | not reached with 1,024 | 34 [29, 45] |
+
+1. **Slope: 0.971 [0.966, 0.975].** Within the 0.05 allowed beforehand, so not a refutation, but the interval excludes 1: the measured loss is
+   about 3% shallower than log2(1 - gamma). All eight sites are below 1 (0.955 to 0.990), and leaving out gamma = 0 changes nothing
+   (0.974). The noise model does not predict it (0.998 to 1.003). A decay slightly weaker than the set gamma would do it; we have not
+   identified the cause.
+2. **Product rule: holds.** The n = 8 signal agrees with the product of the per-site contrasts at every gamma (largest gap 1.2
+   standard errors). Over all 18 settings the largest gap is 2.7.
+3. **Flag ignored: as predicted.** The two-copy learner beats the single-copy cost at gamma = 0.35 and loses at 0.6. At 0.5 the interval contains
+   the single-copy cost, so the run brackets the crossing and does not pin it down.
+4. **Flag used: as predicted.** 34 copies at gamma = 0.7, where the unflagged learner fails with 1,024.
+
+With r(0) = -0.151, the measured rate crosses -1 near gamma = 0.46 instead of 0.5. That shift is the price of the gates.
+
+**Single-copy reference.** The 416 copies fixed beforehand come from the earlier logistic decoder. The two-copy learner here uses a likelihood
+decoder, so the fair reference is Clifford shadows with a likelihood decoder: 380 copies (simulated, noiseless; computed after the run). No
+conclusion changes.
+
+**Gate errors.** Adding the two decay CZ moves the rate from -0.104 to -0.151. A simulation with reported errors only (calibration
+snapshot) gives a step of 0.043, close to the measured 0.047; an extra 3% per CZ would give 0.185. So on these couplers, chosen for low measured error, the CZ gate does
+not carry the extra 3% per pair seen on typical couplers.
+
+## What a January run needs
+
+Two items, about 6 of the expected 20 minutes. Keep every job near 40 s of circuits: three such jobs finished in about 15 minutes each, one with
+145 s was cancelled.
+
+1. The same design on a second chip (ibm_fez) or another day, with gamma = 0.4 and 0.45 added: about 190 s billed. It pins the crossing
+   down and shows whether the 3% slope deficit is the chip or the circuit.
+2. n = 12 with the flag used, gamma = 0, 0.35, 0.5, 0.6: about 120 to 150 s billed. Single-copy learners need roughly 6,000 copies there, so the
+   growth with n can be read from n = 4, 8, 12.
+
+Before either: calibrate the realised gamma per site with single-copy shots, which costs a few seconds and tests the explanation in
+point 1.
